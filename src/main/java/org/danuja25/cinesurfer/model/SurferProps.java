@@ -19,4 +19,5 @@ public class SurferProps {
     @NotEmpty
     private String endDrive;
     private String otherLocations;
+    private boolean includeIncompleteRecords;
 }

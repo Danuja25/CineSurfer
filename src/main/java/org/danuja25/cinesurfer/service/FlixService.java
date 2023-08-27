@@ -1,0 +1,52 @@
+package org.danuja25.cinesurfer.service;
+
+import org.danuja25.cinesurfer.crawler.ImdbCrawler;
+import org.danuja25.cinesurfer.model.flix.Flix;
+import org.openqa.selenium.WebDriver;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static java.util.Objects.isNull;
+
+@Service
+public class FlixService {
+
+    @Autowired
+    final ImdbCrawler imdbCrawler;
+
+    public FlixService(ImdbCrawler imdbCrawler) {
+        this.imdbCrawler = imdbCrawler;
+    }
+
+    public void getSeries(WebDriver driver, List<Flix> movies) {
+        List<String> unsuccessfulLinks = new ArrayList<>();
+        Pattern pattern = Pattern.compile("\\d{4}");
+        movies.stream().filter(item -> isNull(item.getImdbId()) && !(item.getName().contains("YTS"))).forEach(item -> {
+            if(item.getPath().indexOf("Season") > 0) {
+                String filteredName = item.getPath().substring((item.getPath().indexOf("\\") + 1), item.getPath().indexOf("Season")).replace(".", " ").trim();
+                item.setName(filteredName);
+            }
+            if(item.getPath().indexOf("S0") > 0) {
+                String filteredName = item.getPath().substring((item.getPath().indexOf("\\") + 1), item.getPath().indexOf("S0")).replace(".", " ").trim();
+                item.setName(filteredName);
+            }
+            Matcher matcher = pattern.matcher(item.getName());
+            if (matcher.find()) {
+                String name = item.getName().substring(0, matcher.start()).replaceAll("[^A-Za-z0-9\\s]+", "").trim();
+                String year = item.getName().substring(matcher.start(), matcher.end(0));
+                if (!year.equals("1080")) {
+                    item.setName(name);
+                    item.setYear(Integer.parseInt(year));
+                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item, true);
+                }
+            }
+        });
+        unsuccessfulLinks.forEach(System.out::println);
+        System.out.println("Other movies misses : " + unsuccessfulLinks.size());
+    }
+}

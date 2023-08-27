@@ -11,10 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 
@@ -24,6 +21,8 @@ public class MapperService {
     @Autowired
     private final FileService fileService;
     @Autowired
+    private final FlixService flixService;
+    @Autowired
     private final FlixRepository flixRepository;
     @Autowired
     private final YTSCrawler ytsCrawler;
@@ -31,8 +30,9 @@ public class MapperService {
     private final SurferProps props;
     final boolean loadFromDisk;
 
-    public MapperService(FileService fileService, FlixRepository flixRepository, YTSCrawler ytsCrawler, SurferProps props) {
+    public MapperService(FileService fileService, FlixService flixService, FlixRepository flixRepository, YTSCrawler ytsCrawler, SurferProps props) {
         this.fileService = fileService;
+        this.flixService = flixService;
         this.flixRepository = flixRepository;
         this.ytsCrawler = ytsCrawler;
         this.props = props;
@@ -44,7 +44,7 @@ public class MapperService {
         AtomicReference<List<Flix>> diskFlixes = new AtomicReference<>(new ArrayList<>());
         loadMovies(diskFlixes, loadFromDisk);
         List<Flix> repositoryFlixes = flixRepository.findAll();
-        List<Flix> newFlixes = fileService.refreshFromDisk(flixRepository, diskFlixes.get(), repositoryFlixes);
+        List<Flix> newFlixes = fileService.refreshFromDisk(flixRepository, diskFlixes.get(), repositoryFlixes, props.isIncludeIncompleteRecords());
         getMovieDetails(driver, newFlixes);
         deDuplicate(repositoryFlixes, newFlixes);
         repositoryFlixes.addAll(newFlixes);
@@ -53,14 +53,17 @@ public class MapperService {
 
     private void deDuplicate(List<Flix> repositoryFlixes, List<Flix> newFlixes) {
         HashMap<String, Flix> repoFlixMap = new HashMap<>();
+        List<Flix> duplicates = new ArrayList<>();
         repositoryFlixes.stream().filter(flix -> StringUtils.isNotBlank(flix.getImdbId())).forEach(flix -> repoFlixMap.put(flix.getImdbId(), flix));
-        newFlixes.stream().filter(flix -> StringUtils.isNotBlank(flix.getImdbId())).filter(flix -> repoFlixMap.containsKey(flix.getImdbId())).forEach(flix -> {
+        newFlixes.stream().filter(Objects::nonNull).filter(flix -> StringUtils.isNotBlank(flix.getImdbId())).filter(flix -> repoFlixMap.containsKey(flix.getImdbId())).forEach(flix -> {
             System.out.println("New : " + flix.getPath() + " || Existing: " + repoFlixMap.get(flix.getImdbId()).getPath());
-            newFlixes.remove(flix);
+            duplicates.add(flix);
         });
+        newFlixes.removeAll(duplicates);
     }
 
     public void getMovieDetails(WebDriver driver, List<Flix> flixes) {
+        flixService.getSeries(driver, flixes);
         ytsCrawler.getYTSMovies(driver, flixes);
         ytsCrawler.getRarbgMovies(driver, flixes);
         ytsCrawler.getPSAMovies(driver, flixes);

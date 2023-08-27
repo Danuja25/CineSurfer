@@ -65,7 +65,7 @@ public class YTSCrawler {
                 System.out.println(movie.getName() + " " + imdbLink);
                 macthCount.getAndIncrement();
             } else {
-                imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, movie);
+                imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, movie, false);
                 unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " No match");
             }
         } catch (Exception e) {
@@ -104,7 +104,7 @@ public class YTSCrawler {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item);
+                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item, false);
                 }
             }
         });
@@ -123,7 +123,7 @@ public class YTSCrawler {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item);
+                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item, false);
                 }
             }
         });
@@ -142,7 +142,7 @@ public class YTSCrawler {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item);
+                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item, false);
                 }
             }
         });

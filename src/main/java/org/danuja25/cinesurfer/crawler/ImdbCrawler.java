@@ -14,11 +14,10 @@ import org.openqa.selenium.support.ui.Wait;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 import static java.util.Objects.nonNull;
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -49,17 +48,18 @@ public class ImdbCrawler {
 
     public void searchMovies(WebDriver driver, List<Flix> movies) {
         List<String> unsuccessfulLinks = new ArrayList<>();
-        movies.forEach(movie -> fillImdbDetails(driver, unsuccessfulLinks, movie));
+        movies.forEach(movie -> fillImdbDetails(driver, unsuccessfulLinks, movie, true));
         unsuccessfulLinks.forEach(System.out::println);
     }
 
-    public void fillImdbDetails(WebDriver driver, List<String> unsuccessfulLinks, Flix movie) {
+    public void fillImdbDetails(WebDriver driver, List<String> unsuccessfulLinks, Flix movie, boolean isSeries) {
         driver.get(SEARCH_PAGE);
         try {
-            driver.findElement(By.xpath("//*[@id=\"main\"]/div[1]/div[2]/input")).sendKeys(movie.getName());
-            driver.findElement(By.xpath("//*[@id=\"main\"]/div[3]/div[2]/input[1]")).sendKeys(String.valueOf(movie.getYear()));
-            driver.findElement(By.xpath("//*[@id=\"main\"]/div[3]/div[2]/input[2]")).sendKeys(String.valueOf(movie.getYear()));
-            driver.findElement(By.xpath("//*[@id=\"main\"]/div[20]/div[2]/input[1]")).sendKeys("60");
+            if(isSeries) {
+                fillSeriesDetails(driver, movie);
+            } else {
+                fillMovieDetails(driver, movie);
+            }
             driver.findElement(By.xpath("//*[@id=\"main\"]/p[3]/button")).click();
             Wait<WebDriver> wait = new WebDriverWait(driver, Duration.ofSeconds(30));
             wait.until(d -> d.findElements(By.className("lister-item-header")));
@@ -67,6 +67,9 @@ public class ImdbCrawler {
                 String title = item.findElement(By.tagName("a")).getText()
                         .replace(":", "").replace("-", "");
                 String year = item.findElement(By.className("lister-item-year")).getText().replace("(", "").replace(")", "");
+                if(isSeries) {
+                    year = year.contains("–")? year.substring(0, year.indexOf("–")) : year;
+                }
                 return title.equalsIgnoreCase(movie.getName()) &&
                         year.equals(String.valueOf(movie.getYear()));
             }).findFirst();
@@ -79,8 +82,23 @@ public class ImdbCrawler {
                 unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " No match");
             }
         } catch (Exception e) {
+            e.printStackTrace();
             unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " Exception");
         }
+    }
+
+    private static void fillMovieDetails(WebDriver driver, Flix movie) {
+        driver.findElement(By.xpath("//*[@id=\"main\"]/div[1]/div[2]/input")).sendKeys(movie.getName());
+        driver.findElement(By.xpath("//*[@id=\"main\"]/div[3]/div[2]/input[1]")).sendKeys(String.valueOf(movie.getYear()));
+        driver.findElement(By.xpath("//*[@id=\"main\"]/div[3]/div[2]/input[2]")).sendKeys(String.valueOf(movie.getYear()));
+        driver.findElement(By.xpath("//*[@id=\"main\"]/div[20]/div[2]/input[1]")).sendKeys("60");
+    }
+
+    private static void fillSeriesDetails(WebDriver driver, Flix series) {
+        driver.findElement(By.xpath("//*[@id=\"main\"]/div[1]/div[2]/input")).sendKeys(series.getName());
+        driver.findElement(By.xpath("//*[@id=\"title_type-3\"]")).click();
+        driver.findElement(By.xpath("//*[@id=\"title_type-6\"]")).click();
+        driver.findElement(By.xpath("//*[@id=\"main\"]/div[3]/div[2]/input[1]")).sendKeys(String.valueOf(series.getYear()));
     }
 
     public void fillSecondaryDetails(WebDriver driver, Flix movie) {
@@ -89,6 +107,7 @@ public class ImdbCrawler {
     }
 
     public void fillCastDetails(WebDriver driver, Flix movie) {
+        Set<CastMember> cast = new HashSet<>();
         driver.get(FLIX_PAGE.concat(movie.getImdbId()));
         Wait<WebDriver> wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         wait.until(d -> d.findElements(By.className("lister-item-header")));
@@ -100,15 +119,17 @@ public class ImdbCrawler {
                 CastMember castMember = new CastMember();
                 castMember.setName(webElement.getText());
                 castMember.setImdbId(extractCastId(webElement.getAttribute("href")));
-                movie.getCast().add(castMember);
+                cast.add(castMember);
                 castMemberRepository.save(castMember);
             });
+            movie.setCast(cast);
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
     public void fillTagDetails(WebDriver driver, Flix movie) {
+        Set<Tag> tags = new HashSet<>();
         driver.get(FLIX_PAGE.concat(movie.getImdbId()).concat("/keywords"));
         Wait<WebDriver> wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         wait.until(d -> d.findElements(By.className("ipc-metadata-list-summary-item__t")));
@@ -128,9 +149,11 @@ public class ImdbCrawler {
                 tag.setName(webElement.getText());
                 tag.setImdbCode(extractTagCode(webElement.getAttribute("href")));
                 tagRepository.save(tag);
-                movie.getTags().add(tag);
+                tags.add(tag);
             });
+            movie.setTags(tags);
         } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 

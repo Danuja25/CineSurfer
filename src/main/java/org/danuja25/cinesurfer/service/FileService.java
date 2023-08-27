@@ -24,7 +24,7 @@ public class FileService {
         return Files.list(Path.of(dir)).map(this::createFlix).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
-    public List<Flix> refreshFromDisk(final FlixRepository flixRepository, final List<Flix> flixFromDisk, final List<Flix> flixFromRepo) {
+    public List<Flix> refreshFromDisk(final FlixRepository flixRepository, final List<Flix> flixFromDisk, final List<Flix> flixFromRepo, final boolean includeIncompleteRecords) {
         final Set<String> pathsFromDisk = new HashSet<>();
         final Set<String> pathsFromRepo = new HashSet<>();
         final List<Flix> newFlixes =  new ArrayList<>();
@@ -39,6 +39,9 @@ public class FileService {
         });
 
         flixRepository.saveAll(flixFromRepo);
+        if(includeIncompleteRecords) {
+            newFlixes.addAll(flixFromRepo.stream().filter(flix -> isNull(flix.getImdbId())).toList());
+        }
         return newFlixes;
     }
 

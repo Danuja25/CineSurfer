@@ -18,9 +18,8 @@ public class CastMember {
     @Column(unique = true)
     private String imdbId;
     @ManyToMany(cascade = {
-            CascadeType.PERSIST,
-            CascadeType.MERGE
-    }, fetch = FetchType.EAGER,mappedBy = "cast")
+            CascadeType.ALL
+    }, fetch = FetchType.EAGER, mappedBy = "cast")
     Set<Flix> flixSet;
 
     public CastMember(String name, String imdbId) {
