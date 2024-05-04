@@ -3,9 +3,9 @@ package org.danuja25.cinesurfer.service;
 import org.apache.commons.lang3.StringUtils;
 import org.danuja25.cinesurfer.crawler.CrawlerService;
 import org.danuja25.cinesurfer.crawler.YTSCrawler;
-import org.danuja25.cinesurfer.model.SurferProps;
-import org.danuja25.cinesurfer.model.flix.Flix;
-import org.danuja25.cinesurfer.model.flix.FlixRepository;
+import org.danuja25.cinesurfer.dataaccess.model.SurferProps;
+import org.danuja25.cinesurfer.datatransfer.Flix;
+import org.danuja25.cinesurfer.handler.FlixHandler;
 import org.openqa.selenium.WebDriver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,17 +23,17 @@ public class MapperService {
     @Autowired
     private final FlixService flixService;
     @Autowired
-    private final FlixRepository flixRepository;
+    private final FlixHandler flixHandler;
     @Autowired
     private final YTSCrawler ytsCrawler;
     @Autowired
     private final SurferProps props;
     final boolean loadFromDisk;
 
-    public MapperService(FileService fileService, FlixService flixService, FlixRepository flixRepository, YTSCrawler ytsCrawler, SurferProps props) {
+    public MapperService(FileService fileService, FlixService flixService, FlixHandler flixHandler, YTSCrawler ytsCrawler, SurferProps props) {
         this.fileService = fileService;
         this.flixService = flixService;
-        this.flixRepository = flixRepository;
+        this.flixHandler = flixHandler;
         this.ytsCrawler = ytsCrawler;
         this.props = props;
         loadFromDisk = true;
@@ -42,13 +42,14 @@ public class MapperService {
     public void map() {
         WebDriver driver = CrawlerService.getWebDriver();
         AtomicReference<List<Flix>> diskFlixes = new AtomicReference<>(new ArrayList<>());
+        List<Flix> repositoryFlixes = new ArrayList<>();
         loadMovies(diskFlixes, loadFromDisk);
-        List<Flix> repositoryFlixes = flixRepository.findAll();
-        List<Flix> newFlixes = fileService.refreshFromDisk(flixRepository, diskFlixes.get(), repositoryFlixes, props.isIncludeIncompleteRecords());
+        repositoryFlixes.addAll(flixHandler.getAllFlixes());
+        List<Flix> newFlixes = fileService.refreshFromDisk(flixHandler, diskFlixes.get(), repositoryFlixes, props.isIncludeIncompleteRecords());
         getMovieDetails(driver, newFlixes);
         deDuplicate(repositoryFlixes, newFlixes);
         repositoryFlixes.addAll(newFlixes);
-        flixRepository.saveAll(repositoryFlixes);
+        flixHandler.saveAll(repositoryFlixes);
     }
 
     private void deDuplicate(List<Flix> repositoryFlixes, List<Flix> newFlixes) {
@@ -88,7 +89,7 @@ public class MapperService {
                 }
             });
         } else {
-            flixRepository.findByImdbIdIsNull();
+            flixHandler.getFlixesWithoutImdbid();
         }
 
     }

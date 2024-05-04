@@ -1,0 +1,10 @@
+package org.danuja25.cinesurfer.dataaccess.model.castMember;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.transaction.annotation.Transactional;
+
+@Transactional
+public interface CastMemberRepository extends JpaRepository<CastMemberEntity, Long> {
+
+    CastMemberEntity findByImdbId(String imdbId);
+}

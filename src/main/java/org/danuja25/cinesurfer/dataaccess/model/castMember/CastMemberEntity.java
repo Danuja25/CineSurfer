@@ -1,0 +1,53 @@
+package org.danuja25.cinesurfer.dataaccess.model.castMember;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
+
+import java.util.Set;
+
+@Entity
+@Table(name = "cast_member")
+public class CastMemberEntity {
+    private String name;
+    @Id
+    @Column(unique = true)
+    private String imdbId;
+    @ManyToMany(cascade = {
+            CascadeType.ALL
+    }, fetch = FetchType.EAGER, mappedBy = "cast")
+    @JsonIgnore
+    Set<FlixEntity> flixSet;
+
+    public CastMemberEntity(String name, String imdbId) {
+        this.name = name;
+        this.imdbId = imdbId;
+    }
+
+    public CastMemberEntity() {
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getImdbId() {
+        return imdbId;
+    }
+
+    public void setImdbId(String imdbId) {
+        this.imdbId = imdbId;
+    }
+
+    public Set<FlixEntity> getFlixSet() {
+        return flixSet;
+    }
+
+    public void setFlixSet(Set<FlixEntity> flixSet) {
+        this.flixSet = flixSet;
+    }
+}

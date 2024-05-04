@@ -1,0 +1,145 @@
+package org.danuja25.cinesurfer.datatransfer;
+
+import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
+import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
+
+import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
+
+public class Flix {
+    private long id;
+    private String name;
+    private String type;
+    private int year;
+    private String imdbId;
+    private String title;
+    private Set<CastMemberEntity> cast;
+    private Set<Tag> tags;
+    private BigDecimal size;
+    private String disk;
+    private String path;
+    private boolean isDeleted;
+
+    public Flix() {
+        cast = new HashSet<>();
+        tags = new HashSet<>();
+    }
+
+    public Flix(String name, String disk, String path, BigDecimal size) {
+        this();
+        this.name = name;
+        this.disk = disk;
+        this.path = path;
+        this.size = size;
+    }
+
+    public Flix(String name, int year, String imdbId, String title, Set<CastMemberEntity> cast, Set<Tag> tags, BigDecimal size, String disk, String path) {
+        this();
+        this.name = name;
+        this.year = year;
+        this.imdbId = imdbId;
+        this.title = title;
+        this.cast = cast;
+        this.tags = tags;
+        this.size = size;
+        this.disk = disk;
+        this.path = path;
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public int getYear() {
+        return year;
+    }
+
+    public void setYear(int year) {
+        this.year = year;
+    }
+
+    public String getImdbId() {
+        return imdbId;
+    }
+
+    public void setImdbId(String imdbId) {
+        this.imdbId = imdbId;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public Set<CastMemberEntity> getCast() {
+        return cast;
+    }
+
+    public void setCast(Set<CastMemberEntity> cast) {
+        this.cast = cast;
+    }
+
+    public Set<Tag> getTags() {
+        return tags;
+    }
+
+    public void setTags(Set<Tag> tags) {
+        this.tags = tags;
+    }
+
+    public BigDecimal getSize() {
+        return size;
+    }
+
+    public void setSize(BigDecimal size) {
+        this.size = size;
+    }
+
+    public String getDisk() {
+        return disk;
+    }
+
+    public void setDisk(String disk) {
+        this.disk = disk;
+    }
+
+    public String getPath() {
+        return path;
+    }
+
+    public void setPath(String path) {
+        this.path = path;
+    }
+
+    public boolean isDeleted() {
+        return isDeleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        isDeleted = deleted;
+    }
+}

@@ -1,0 +1,40 @@
+package org.danuja25.cinesurfer.controller;
+
+import org.danuja25.cinesurfer.datatransfer.Flix;
+import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
+import org.danuja25.cinesurfer.service.FlixService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+import static org.danuja25.cinesurfer.util.EndpointNaming.FLIX;
+
+// Todo: Implement filters and interceptors
+// Todo: docker
+// Todo: kubernetes in azure
+
+@RestController
+@RequestMapping(FLIX)
+public class Flixcontroller {
+
+    @Autowired
+    FlixService flixService;
+
+    @GetMapping("/all")
+    public ResponseEntity<List<Flix>> getAllFlixes() {
+        return ResponseEntity.ok(flixService.getAllFlixes());
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<Flix>> search(@RequestBody FlixSearchParams params) {
+        return ResponseEntity.ok(flixService.search(params));
+    }
+
+    @GetMapping("/searchByCast/{castId}")
+    public ResponseEntity<List<Flix>> searchByCast(@RequestParam("castId") String castImdbId) {
+        return ResponseEntity.ok(flixService.getFlixesForCast(castImdbId));
+    }
+
+}

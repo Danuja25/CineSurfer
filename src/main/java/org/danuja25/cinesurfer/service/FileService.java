@@ -1,8 +1,10 @@
 package org.danuja25.cinesurfer.service;
 
 import org.apache.commons.io.FileUtils;
-import org.danuja25.cinesurfer.model.flix.Flix;
-import org.danuja25.cinesurfer.model.flix.FlixRepository;
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
+import org.danuja25.cinesurfer.datatransfer.Flix;
+import org.danuja25.cinesurfer.handler.FlixHandler;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -24,7 +26,7 @@ public class FileService {
         return Files.list(Path.of(dir)).map(this::createFlix).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
-    public List<Flix> refreshFromDisk(final FlixRepository flixRepository, final List<Flix> flixFromDisk, final List<Flix> flixFromRepo, final boolean includeIncompleteRecords) {
+    public List<Flix> refreshFromDisk(final FlixHandler flixHandler, final List<Flix> flixFromDisk, final List<Flix> flixFromRepo, final boolean includeIncompleteRecords) {
         final Set<String> pathsFromDisk = new HashSet<>();
         final Set<String> pathsFromRepo = new HashSet<>();
         final List<Flix> newFlixes =  new ArrayList<>();
@@ -38,7 +40,7 @@ public class FileService {
             System.out.println("Added " + flix.getName() + " " + flix.getPath());
         });
 
-        flixRepository.saveAll(flixFromRepo);
+        flixHandler.saveAll(flixFromRepo);
         if(includeIncompleteRecords) {
             newFlixes.addAll(flixFromRepo.stream().filter(flix -> isNull(flix.getImdbId())).toList());
         }

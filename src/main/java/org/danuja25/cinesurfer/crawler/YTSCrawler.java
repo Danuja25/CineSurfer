@@ -1,6 +1,7 @@
 package org.danuja25.cinesurfer.crawler;
 
-import org.danuja25.cinesurfer.model.flix.Flix;
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
+import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -31,16 +32,16 @@ public class YTSCrawler {
 
     public static void main(String[] args) {
         WebDriver driver = CrawlerService.getWebDriver();
-        Flix flix = new Flix();
+        FlixEntity flix = new FlixEntity();
         flix.setName("Bird Box");
         flix.setYear(2018);
 //        fillYTSDetails(driver, List.of(flix));
 
     }
 
-    public List<Flix> fillYTSDetails(WebDriver driver, List<Flix> movies) {
+    public List<FlixEntity> fillYTSDetails(WebDriver driver, List<Flix> movies) {
         List<String> unsuccessfulLinks = new ArrayList<>();
-        List<Flix> unsuccessfulMovies = new ArrayList<>();
+        List<FlixEntity> unsuccessfulMovies = new ArrayList<>();
         AtomicInteger macthCount = new AtomicInteger();
         movies.forEach(movie -> updateYTSMovieDetails(driver, unsuccessfulLinks, macthCount, movie));
         unsuccessfulLinks.forEach(System.out::println);
@@ -137,7 +138,7 @@ public class YTSCrawler {
         movies.stream().filter(item -> isNull(item.getImdbId()) && !(item.getName().contains("S0")) && !(item.getName().contains("RARBG")) && !(item.getName().contains("YTS"))).forEach(item -> {
             Matcher matcher = pattern.matcher(item.getName());
             if (matcher.find()) {
-                String name = item.getName().substring(0, matcher.start()).replaceAll("[^A-Za-z0-9\\s]+", "").trim();
+                String name = item.getName().substring(0, matcher.start()).replaceAll("[^A-Za-z0-9\\s]+", " ").trim();
                 String year = item.getName().substring(matcher.start(), matcher.end(0));
                 if (!year.equals("1080")) {
                     item.setName(name);

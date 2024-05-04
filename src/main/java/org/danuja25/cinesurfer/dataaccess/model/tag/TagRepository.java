@@ -1,4 +1,4 @@
-package org.danuja25.cinesurfer.model.tag;
+package org.danuja25.cinesurfer.dataaccess.model.tag;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

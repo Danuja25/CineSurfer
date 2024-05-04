@@ -1,7 +1,10 @@
 package org.danuja25.cinesurfer.service;
 
 import org.danuja25.cinesurfer.crawler.ImdbCrawler;
-import org.danuja25.cinesurfer.model.flix.Flix;
+import org.danuja25.cinesurfer.datatransfer.Flix;
+import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
+import org.danuja25.cinesurfer.handler.CastHandler;
+import org.danuja25.cinesurfer.handler.FlixHandler;
 import org.openqa.selenium.WebDriver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -15,12 +18,25 @@ import static java.util.Objects.isNull;
 
 @Service
 public class FlixService {
+    @Autowired
+    private ImdbCrawler imdbCrawler;
 
     @Autowired
-    final ImdbCrawler imdbCrawler;
+    private FlixHandler flixHandler;
 
-    public FlixService(ImdbCrawler imdbCrawler) {
-        this.imdbCrawler = imdbCrawler;
+    @Autowired
+    private CastHandler castHandler;
+
+    public List<Flix> search(final FlixSearchParams params) {
+        return flixHandler.getFlixes(params);
+    }
+
+    public List<Flix> getAllFlixes() {
+        return flixHandler.getAllFlixes();
+    }
+
+    public List<Flix> getFlixesForCast(final String castImdbId) {
+        return castHandler.getFlixesForCast(castImdbId);
     }
 
     public void getSeries(WebDriver driver, List<Flix> movies) {
@@ -37,12 +53,12 @@ public class FlixService {
             }
             Matcher matcher = pattern.matcher(item.getName());
             if (matcher.find()) {
-                String name = item.getName().substring(0, matcher.start()).replaceAll("[^A-Za-z0-9\\s]+", "").trim();
+                String name = item.getName().substring(0, matcher.start()).replaceAll("[^A-Za-z0-9\\s]+", " ").trim();
                 String year = item.getName().substring(matcher.start(), matcher.end(0));
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item, true);
+                    imdbCrawler. fillImdbDetails(driver, unsuccessfulLinks, item, true);
                 }
             }
         });
