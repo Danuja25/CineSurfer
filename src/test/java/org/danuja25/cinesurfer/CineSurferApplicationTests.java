@@ -1,4 +1,4 @@
-package org.danuja25.CineSurfer;
+package org.danuja25.cinesurfer;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

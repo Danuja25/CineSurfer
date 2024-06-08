@@ -56,6 +56,41 @@ public class FlixHandler {
         flixes.stream().filter(Objects::nonNull).forEach(flix -> flixRepository.save(flixMapper.dtoToDao(flix)));
     }
 
+//    public Page<EmployeeProjectView> findEmployeeProjectsExampleMatcher(EmployeeRequestDTO employeeRequestDTO)
+//    {
+//        /* Build Search object */
+//        EmployeeProjectView employeeProjectView=new EmployeeProjectView();
+//        employeeProjectView.setEmployeeId(employeeRequestDTO.getEmployeeId());
+//        employeeProjectView.setLastName(employeeRequestDTO.getFilterText());
+//        employeeProjectView.setFirstName(employeeRequestDTO.getFilterText());
+//        try
+//        {
+//            employeeProjectView.setProjectId(Long.valueOf(employeeRequestDTO.getFilterText()));
+//            employeeProjectView.setProjectBudget(Double.valueOf(employeeRequestDTO.getFilterText()));
+//        }
+//        catch (Exception e)
+//        {
+//            log.debug("Supplied filter text is not a Number");
+//        }
+//        employeeProjectView.setProjectName(employeeRequestDTO.getFilterText());
+//        employeeProjectView.setProjectLocation(employeeRequestDTO.getFilterText());
+//
+//        /* Build Example and ExampleMatcher object */
+//        ExampleMatcher customExampleMatcher = ExampleMatcher.matchingAny()
+//                                                            .withMatcher("firstName", ExampleMatcher.GenericPropertyMatchers.contains().ignoreCase())
+//                                                            .withMatcher("lastName", ExampleMatcher.GenericPropertyMatchers.contains().ignoreCase())
+//                                                            .withMatcher("projectId", ExampleMatcher.GenericPropertyMatchers.contains().ignoreCase())
+//                                                            .withMatcher("projectName", ExampleMatcher.GenericPropertyMatchers.contains().ignoreCase())
+//                                                            .withMatcher("projectLocation", ExampleMatcher.GenericPropertyMatchers.contains().ignoreCase())
+//                                                            .withMatcher("projectBudget", ExampleMatcher.GenericPropertyMatchers.contains().ignoreCase());
+//
+//        Example<EmployeeProjectView> employeeExample= Example.of(employeeProjectView, customExampleMatcher);
+//
+//        /* Get employees based on search criteria*/
+//        return employeeProjectViewRepository.findAll(employeeExample, PageRequest.of(employeeRequestDTO.getCurrentPageNumber(),
+//                employeeRequestDTO.getPageSize(), Sort.by(employeeRequestDTO.getSortColumnName()).descending()));
+//    }
+
     private static Sort getSortOrder(FlixSearchParams params) {
         if(params.getSortBy().isBlank()){
             return Sort.by("name")

@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.math.BigDecimal;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 
 public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
@@ -15,11 +16,11 @@ public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
 
     FlixEntity findByName(String name);
 
-    Collection<FlixEntity> findByNameContainingIgnoreCase(String name, Pageable paging);
+    List<FlixEntity> findByNameContainingIgnoreCase(String name, Pageable paging);
 
     Collection<FlixEntity> findByNameContainingAndYear(String name, int year);
 
     // Add a new method to find all flixes by all fields in the FlixEntity class
-    Collection<FlixEntity> findByNameContainingAndYearAndImdbIdAndTitleAndCastAndTagsAndSizeAndDiskAndPath(String name, int year, String imdbId, String title, Set<CastMemberEntity> cast, Set<Tag> tags, BigDecimal size, String disk, String path);
+//    Collection<FlixEntity> findByNameContainingOrYearOrImdbIdOrTitleOrSizeAndDiskAndPath(String name, int year, String imdbId, String title, List<CastMemberEntity> cast, List<Tag> tags, BigDecimal size, String disk, String path);
 
 }

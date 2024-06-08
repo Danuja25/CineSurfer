@@ -40,8 +40,7 @@ public class CrawlerService {
 //        options.addExtensions(new File("C:\\Users\\danuj\\Documents\\CineSurfer\\Extensions\\2.0.9_0.crx"));
         options.addExtensions(new File("C:\\Users\\DJ\\Documents\\CineSurfer\\Extensions\\3.17.1_0.crx"));
         options.addArguments("--remote-allow-origins=*");
-        WebDriver driver = new ChromeDriver(options);
-        return driver;
+        return new ChromeDriver(options);
     }
 
     public void loadTitlePage() {

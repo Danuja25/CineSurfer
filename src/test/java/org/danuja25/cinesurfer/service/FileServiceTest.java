@@ -1,12 +1,6 @@
-package org.danuja25.CineSurfer.service;
+package org.danuja25.cinesurfer.service;
 
-import org.danuja25.cinesurfer.service.FileService;
 import org.junit.jupiter.api.Test;
-
-import java.io.IOException;
-import java.util.stream.IntStream;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class FileServiceTest {
 
