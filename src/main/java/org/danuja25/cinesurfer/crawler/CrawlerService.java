@@ -7,40 +7,24 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.remote.DesiredCapabilities;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
 
 public class CrawlerService {
-
     public static final String CAST_CLASS_NAME = "sc-bfec09a1-1 fUguci";
     public static final String TAGS_CLASS_NAME = "ipc-metadata-list-summary-item__t";
 
     public static void main(String[] args) {
         CrawlerService service = new CrawlerService();
-//        service.loadKeywordPage();
-
-        WebDriver driver = getWebDriver();
+        WebDriver driver = CSWebDriver.getInstance().getDriver();
         driver.get("https://www.imdb.com/title/tt0093870/keywords/?ref_=tt_stry_kw");
         WebElement allbutton = driver.findElement(By.xpath("//*[@id='__next']/main/div/section/div/section/div/div[1]/section[1]/div/ul/div/span[2]/button"));
         JavascriptExecutor executor = (JavascriptExecutor)driver;
         executor.executeScript("arguments[0].click();", allbutton);
         driver.getTitle();
         driver.get("https://www.imdb.com/title/tt0093870/?ref_=ttkw_ov_i");
-    }
-
-    public static WebDriver getWebDriver() {
-        System.setProperty("webdriver.chrome.driver","C:\\Users\\DJ\\Documents\\CineSurfer\\chromedriver-win64\\chromedriver.exe");
-        ChromeOptions options = new ChromeOptions();
-//        options.addExtensions(new File("C:\\Users\\danuj\\Documents\\CineSurfer\\Extensions\\2.0.9_0.crx"));
-        options.addExtensions(new File("C:\\Users\\DJ\\Documents\\CineSurfer\\Extensions\\3.17.1_0.crx"));
-        options.addArguments("--remote-allow-origins=*");
-        return new ChromeDriver(options);
     }
 
     public void loadTitlePage() {

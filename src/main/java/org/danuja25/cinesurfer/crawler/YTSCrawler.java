@@ -11,13 +11,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static java.util.Objects.isNull;
-import static org.danuja25.cinesurfer.Constants.MOVIE_TYPE;
+import static org.danuja25.cinesurfer.datatransfer.FlixType.MOVIE;
 
 @Service
 public class YTSCrawler {
@@ -31,7 +33,7 @@ public class YTSCrawler {
     }
 
     public static void main(String[] args) {
-        WebDriver driver = CrawlerService.getWebDriver();
+        WebDriver driver = CSWebDriver.getInstance().getDriver();
         FlixEntity flix = new FlixEntity();
         flix.setName("Bird Box");
         flix.setYear(2018);
@@ -83,7 +85,7 @@ public class YTSCrawler {
                 String year = item.getName().substring(item.getName().indexOf('('), item.getName().indexOf(')')).replace("(", "").trim();
                 item.setName(movieName);
                 item.setYear(Integer.parseInt(year));
-                item.setType(MOVIE_TYPE);
+                item.setType(MOVIE);
                 updateYTSMovieDetails(driver, unsuccessfulLinks, macthCount, item);
             } catch (Exception e) {
                 System.out.println(item.getName());

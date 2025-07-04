@@ -15,7 +15,7 @@ public class CastMemberEntity {
     private String imdbId;
     @ManyToMany(cascade = {
             CascadeType.ALL
-    }, fetch = FetchType.EAGER, mappedBy = "cast")
+    }, fetch = FetchType.LAZY, mappedBy = "cast")
     @JsonIgnore
     Set<FlixEntity> flixSet;
 

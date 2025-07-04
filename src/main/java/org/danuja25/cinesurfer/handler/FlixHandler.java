@@ -29,21 +29,22 @@ public class FlixHandler {
     }
 
     public Flix getFlix(String name) {
-        return flixMapper.daoToDto(flixRepository.findByName(name));
+        return flixMapper.daoToDto(flixRepository.findByNameWithDetails(name));
     }
 
     public List<Flix> getAllFlixes() {
-        return flixRepository.findAll().stream().map(flixMapper::daoToDto).toList();
+        return flixRepository.findAllWithDetails().stream().map(flixMapper::daoToDto).toList();
     }
 
     public List<Flix> getFlixesWithoutImdbid() {
-        return flixRepository.findByImdbIdIsNull().stream().filter(Objects::nonNull).map(flixMapper::daoToDto).toList();
+        return flixRepository.findByImdbIdIsNullWithDetails().stream().filter(Objects::nonNull).map(flixMapper::daoToDto).toList();
     }
 
     public List<Flix> getFlixes(FlixSearchParams params) {
         Pageable paging = PageRequest.of(params.getPageNo(), params.getPageSize(), getSortOrder(params));
         if(nonNull(params.getName()) && !params.getName().isBlank()){
-            return flixRepository.findByNameContainingIgnoreCase(params.getName(), paging).stream().filter(Objects::nonNull).map(flixMapper::daoToDto).toList();
+            return flixRepository.
+                    findByNameContainingIgnoreCase(params.getName(), paging).stream().filter(Objects::nonNull).map(flixMapper::daoToDto).toList();
         }
         return List.of();
     }

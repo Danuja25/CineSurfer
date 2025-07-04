@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Digits;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
+import org.danuja25.cinesurfer.datatransfer.FlixType;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -18,14 +19,16 @@ public class FlixEntity implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
     private String name;
-    private String type;
+    @Enumerated(EnumType.STRING)
+    private FlixType type;
     private int year;
     private String imdbId;
     private String title;
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     private Set<CastMemberEntity> cast;
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     private Set<Tag> tags;
+    @Column(updatable = false)
     private int rating;
     @Digits(integer=5, fraction=2)
     private BigDecimal size;
@@ -76,11 +79,11 @@ public class FlixEntity implements Serializable {
         this.name = name;
     }
 
-    public String getType() {
+    public FlixType getType() {
         return type;
     }
 
-    public void setType(String type) {
+    public void setType(FlixType type) {
         this.type = type;
     }
 

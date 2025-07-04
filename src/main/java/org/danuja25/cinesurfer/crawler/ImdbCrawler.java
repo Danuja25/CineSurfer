@@ -24,6 +24,7 @@ import static java.util.Objects.nonNull;
 public class ImdbCrawler {
     private static final String SEARCH_PAGE = "https://www.imdb.com/search/title/?ref_=fn_asr_tt";
     private static final String FLIX_PAGE = "https://www.imdb.com/title/";
+    public static final int TIMEOUT_SECONDS = 30;
     @Autowired
     private final CastMemberRepository castMemberRepository;
     @Autowired
@@ -35,7 +36,7 @@ public class ImdbCrawler {
     }
 
     public static void main(String[] args) {
-        WebDriver driver = CrawlerService.getWebDriver();
+        WebDriver driver = CSWebDriver.getInstance().driver;
         Flix flix = new Flix();
         flix.setName("Through My Window Across The Sea");
         flix.setYear(2023);
@@ -50,13 +51,13 @@ public class ImdbCrawler {
         unsuccessfulLinks.forEach(System.out::println);
     }
 
-    public void fillImdbDetails(WebDriver driver, List<String> unsuccessfulLinks, Flix movie, boolean isSeries) {
+    public void fillImdbDetails(WebDriver driver, List<String> unsuccessfulLinks, Flix flix, boolean isSeries) {
         driver.get(SEARCH_PAGE);
         Wait<WebDriver> searchWait = new WebDriverWait(driver, Duration.ofSeconds(60));
 //        searchWait.until(d -> d.findElement(By.xpath("//*[@id=\"__next\"]/div/div/div[2]/div/button[2]")));
 //        driver.findElement(By.xpath("//*[@id=\"__next\"]/div/div/div[2]/div/button[2]")).click();
         try {
-            driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+            driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(TIMEOUT_SECONDS));
             driver.findElement(By.xpath("//*[@data-testid=\"accordion-item-titleNameAccordion\"]")).click();
             searchWait.until(d -> ExpectedConditions.elementToBeClickable(By.xpath("//*[@data-testid=\"accordion-item-titleTypeAccordion\"]")));
             driver.findElement(By.xpath("//*[@data-testid=\"accordion-item-titleTypeAccordion\"]")).click();
@@ -68,14 +69,14 @@ public class ImdbCrawler {
 //            driver.findElement(By.xpath("//*[@data-testid=\"accordion-item-adultTitlesAccordion\"]")).click();
 
             if (isSeries) {
-                fillSeriesDetails(driver, movie);
+                fillSeriesDetails(driver, flix);
             } else {
-                fillMovieDetails(driver, movie);
+                fillMovieDetails(driver, flix);
             }
             Wait<WebDriver> wait = new WebDriverWait(driver, Duration.ofSeconds(30));
             driver.findElement(By.xpath("//*[@data-testid=\"adv-search-get-results\"]"))
                   .click();
-            driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+            driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(TIMEOUT_SECONDS));
             Optional<WebElement> match = driver.findElements(By.className("ipc-metadata-list-summary-item"))
                                                .stream()
                                                .filter(item -> {
@@ -96,23 +97,23 @@ public class ImdbCrawler {
                                                        year = year.contains("–") ? year.substring(0,
                                                                year.indexOf("–")) : year;
                                                    }
-                                                   return title.equalsIgnoreCase(movie.getName()) &&
-                                                           year.equals(String.valueOf(movie.getYear()));
+                                                   return title.equalsIgnoreCase(flix.getName()) &&
+                                                           year.equals(String.valueOf(flix.getYear()));
                                                })
                                                .findFirst();
             if (match.isPresent()) {
                 String imdbLink = match.get()
                                        .findElement(By.tagName("a"))
                                        .getAttribute("href");
-                movie.setImdbId(extractImdbId(imdbLink));
-                fillSecondaryDetails(driver, movie);
-                System.out.println(movie.getName() + " " + imdbLink);
+                flix.setImdbId(extractImdbId(imdbLink));
+                fillSecondaryDetails(driver, flix);
+                System.out.println(flix.getName() + " " + imdbLink);
             } else {
-                unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " No match");
+                unsuccessfulLinks.add(flix.getName() + " " + flix.getYear() + " No match");
             }
         } catch (Exception e) {
             e.printStackTrace();
-            unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " Exception");
+            unsuccessfulLinks.add(flix.getName() + " " + flix.getYear() + " Exception");
         }
     }
 
@@ -132,7 +133,7 @@ public class ImdbCrawler {
     private static void fillSeriesDetails(WebDriver driver, Flix series) {
         driver.findElement(By.xpath("//*[@data-testid=\"test-titlename\"]"))
               .sendKeys(series.getName());
-        driver.findElement(By.xpath("//*[@id=\"accordion-item-titleTypeAccordion\"]/div/section/button[2]"))
+        driver.findElement(By.xpath("//*[@id=\"accordion-item-titleTypeAccordion\"]/div/section/button[2]"))//*[@id="accordion-item-titleTypeAccordion"]/div/section/button[2]
               .click();
         driver.findElement(By.xpath("//*[@id=\"accordion-item-titleTypeAccordion\"]/div/section/button[5]"))
               .click();
@@ -141,6 +142,7 @@ public class ImdbCrawler {
     }
 
     public void fillSecondaryDetails(WebDriver driver, Flix movie) {
+        if(true) return;
         fillCastDetails(driver, movie);
         fillTagDetails(driver, movie);
     }
@@ -181,7 +183,7 @@ public class ImdbCrawler {
                 seeMoreButton.click();
                 driver.manage()
                       .timeouts()
-                      .pageLoadTimeout(Duration.ofSeconds(5));
+                      .pageLoadTimeout(Duration.ofSeconds(TIMEOUT_SECONDS));
             }
 
         } catch (WebDriverException e) {

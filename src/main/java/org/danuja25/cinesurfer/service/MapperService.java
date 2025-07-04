@@ -1,6 +1,7 @@
 package org.danuja25.cinesurfer.service;
 
 import org.apache.commons.lang3.StringUtils;
+import org.danuja25.cinesurfer.crawler.CSWebDriver;
 import org.danuja25.cinesurfer.crawler.CrawlerService;
 import org.danuja25.cinesurfer.crawler.YTSCrawler;
 import org.danuja25.cinesurfer.dataaccess.model.SurferProps;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 @Service
@@ -28,6 +31,8 @@ public class MapperService {
     private final YTSCrawler ytsCrawler;
     @Autowired
     private final SurferProps props;
+
+    private ReentrantLock mappingLock;
     final boolean loadFromDisk;
 
     public MapperService(FileService fileService, FlixService flixService, FlixHandler flixHandler, YTSCrawler ytsCrawler, SurferProps props) {
@@ -36,20 +41,37 @@ public class MapperService {
         this.flixHandler = flixHandler;
         this.ytsCrawler = ytsCrawler;
         this.props = props;
+        this.mappingLock = new ReentrantLock(true);
         loadFromDisk = true;
     }
 
     public void map() {
-        WebDriver driver = CrawlerService.getWebDriver();
-        AtomicReference<List<Flix>> diskFlixes = new AtomicReference<>(new ArrayList<>());
-        List<Flix> repositoryFlixes = new ArrayList<>();
-        loadMovies(diskFlixes, loadFromDisk);
-        repositoryFlixes.addAll(flixHandler.getAllFlixes());
-        List<Flix> newFlixes = fileService.refreshFromDisk(flixHandler, diskFlixes.get(), repositoryFlixes, props.isIncludeIncompleteRecords());
-        getMovieDetails(driver, newFlixes);
-        deDuplicate(repositoryFlixes, newFlixes);
-        repositoryFlixes.addAll(newFlixes);
-        flixHandler.saveAll(repositoryFlixes);
+        mappingLock.lock();
+        try {
+            WebDriver driver = CSWebDriver.getInstance().getDriver();
+            AtomicReference<List<Flix>> diskFlixes = new AtomicReference<>(new ArrayList<>());
+            loadMovies(diskFlixes, loadFromDisk);
+            List<Flix> repositoryFlixes = new ArrayList<>(flixHandler.getAllFlixes());
+            List<Flix> newFlixes = fileService.refreshFromDisk(flixHandler, diskFlixes.get(), repositoryFlixes, props.isIncludeIncompleteRecords());
+//        getMovieDetails(driver, newFlixes);
+//        deDuplicate(repositoryFlixes, newFlixes);
+//        repositoryFlixes.addAll(newFlixes);
+//        flixHandler.saveAll(repositoryFlixes);
+
+            // Process and save in batches of 100
+            int batchSize = 100;
+            for (int i = 0; i < newFlixes.size(); i += batchSize) {
+                int end = Math.min(i + batchSize, newFlixes.size());
+                List<Flix> batch = newFlixes.subList(i, end);
+                getMovieDetails(driver, batch);
+                deDuplicate(repositoryFlixes, batch);
+                repositoryFlixes.addAll(batch);
+                flixHandler.saveAll(batch);
+            }
+        } finally {
+            mappingLock.unlock();
+        }
+
     }
 
     private void deDuplicate(List<Flix> repositoryFlixes, List<Flix> newFlixes) {
@@ -73,7 +95,8 @@ public class MapperService {
 
     private void loadMovies(AtomicReference<List<Flix>> flixes, final boolean loadFromDisk) {
         if (loadFromDisk) {
-            IntStream.rangeClosed(props.getStartDrive().charAt(0), props.getEndDrive().charAt(0)).forEach(c -> {
+            List<Character> omitDrives = Arrays.stream(props.getOmitDrives().split(",")).map(d -> d.charAt(0)).toList();
+            IntStream.rangeClosed(props.getStartDrive().charAt(0), props.getEndDrive().charAt(0)).filter(c -> !omitDrives.contains((char) c)).forEach(c -> {
                 try {
                     flixes.get().addAll(fileService.listFiles((char) c + ":/"));
                 } catch (IOException e) {

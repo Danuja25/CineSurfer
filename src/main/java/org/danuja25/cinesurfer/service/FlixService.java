@@ -58,7 +58,7 @@ public class FlixService {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler. fillImdbDetails(driver, unsuccessfulLinks, item, true);
+                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item, true);
                 }
             }
         });

@@ -7,10 +7,11 @@ import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 
+// implement builder for this
 public class Flix {
     private long id;
     private String name;
-    private String type;
+    private FlixType type;
     private int year;
     private String imdbId;
     private String title;
@@ -63,11 +64,11 @@ public class Flix {
         this.name = name;
     }
 
-    public String getType() {
+    public FlixType getType() {
         return type;
     }
 
-    public void setType(String type) {
+    public void setType(FlixType type) {
         this.type = type;
     }
 

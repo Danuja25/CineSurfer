@@ -1,7 +1,7 @@
 package org.danuja25.cinesurfer.util;
 
 public class EndpointNaming {
-
-    public static final String FLIX = "/flix";
-    public static final String CAST = "/cast";
+    public static final String VERSION = "/v1";
+    public static final String FLIX = VERSION + "/flix";
+    public static final String CAST = VERSION +"/cast";
 }

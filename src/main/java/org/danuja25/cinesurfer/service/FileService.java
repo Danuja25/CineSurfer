@@ -1,6 +1,7 @@
 package org.danuja25.cinesurfer.service;
 
 import org.apache.commons.io.FileUtils;
+import org.apache.qpid.proton.codec.security.SaslOutcomeType;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
 import org.danuja25.cinesurfer.datatransfer.Flix;
@@ -50,14 +51,18 @@ public class FileService {
     private Flix createFlix(final Path filePath) {
         BigDecimal size;
         File file = new File(filePath.toString());
-        if(!file.isHidden()) {
-            if(FileUtils.isDirectory(file)) {
-                size = new BigDecimal(FileUtils.sizeOfDirectory(file));
-            } else {
-                size = new BigDecimal(FileUtils.sizeOf(file));
+        try {
+            if(!file.isHidden()) {
+                if(FileUtils.isDirectory(file)) {
+                    size = new BigDecimal(FileUtils.sizeOfDirectory(file));
+                } else {
+                    size = new BigDecimal(FileUtils.sizeOf(file));
+                }
+                var sizeInGB = size.divide(new BigDecimal(1024 * 1024 * 1024)).setScale(2, RoundingMode.CEILING);
+                return new Flix(filePath.getFileName().toString(), filePath.getRoot().toString(), filePath.toAbsolutePath().toString(), sizeInGB);
             }
-            BigDecimal sizeInGB = size.divide(new BigDecimal(1024 * 1024 * 1024)).setScale(2, RoundingMode.CEILING);
-            return new Flix(filePath.getFileName().toString(), filePath.getRoot().toString(), filePath.toAbsolutePath().toString(), sizeInGB);
+        } catch (Exception e) {
+            System.out.println("Error while creating flix: " + e.getMessage());
         }
         return null;
     }

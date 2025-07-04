@@ -15,6 +15,8 @@ public class SurferProps {
     private String startDrive;
     @NotEmpty
     private String endDrive;
+
+    private String omitDrives;
     private String otherLocations;
     private boolean includeIncompleteRecords;
 
@@ -24,6 +26,10 @@ public class SurferProps {
 
     public String getEndDrive() {
         return endDrive;
+    }
+
+    public String getOmitDrives() {
+        return omitDrives;
     }
 
     public String getOtherLocations() {
@@ -40,6 +46,10 @@ public class SurferProps {
 
     public void setEndDrive(String endDrive) {
         this.endDrive = endDrive;
+    }
+
+    public void setOmitDrives(String omitDrives) {
+        this.omitDrives = omitDrives;
     }
 
     public void setOtherLocations(String otherLocations) {
