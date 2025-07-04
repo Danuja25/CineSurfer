@@ -44,14 +44,14 @@ public class YTSCrawler {
     public List<FlixEntity> fillYTSDetails(WebDriver driver, List<Flix> movies) {
         List<String> unsuccessfulLinks = new ArrayList<>();
         List<FlixEntity> unsuccessfulMovies = new ArrayList<>();
-        AtomicInteger macthCount = new AtomicInteger();
-        movies.forEach(movie -> updateYTSMovieDetails(driver, unsuccessfulLinks, macthCount, movie));
+        AtomicInteger matchCount = new AtomicInteger();
+        movies.forEach(movie -> updateYTSMovieDetails(driver, unsuccessfulLinks, matchCount, movie));
         unsuccessfulLinks.forEach(System.out::println);
-        System.out.println("YTS matches : " + macthCount.get());
+        System.out.println("YTS matches : " + matchCount.get());
         return unsuccessfulMovies;
     }
 
-    private void updateYTSMovieDetails(WebDriver driver, List<String> unsuccessfulLinks, AtomicInteger macthCount, Flix movie) {
+    private void updateYTSMovieDetails(WebDriver driver, List<String> unsuccessfulLinks, AtomicInteger matchCount, Flix movie) {
         driver.get(BROWSE_PAGE);
         try {
             driver.findElement(By.xpath("//*[@id='main-search-fields']/input")).sendKeys(movie.getName());
@@ -66,7 +66,7 @@ public class YTSCrawler {
                 movie.setImdbId(extractImdbIdFromYTS(imdbLink));
                 imdbCrawler.fillSecondaryDetails(driver, movie);
                 System.out.println(movie.getName() + " " + imdbLink);
-                macthCount.getAndIncrement();
+                matchCount.getAndIncrement();
             } else {
                 imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, movie, false);
                 unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " No match");
@@ -78,7 +78,7 @@ public class YTSCrawler {
 
     public void getYTSMovies(WebDriver driver, List<Flix> movies) {
         List<String> unsuccessfulLinks = new ArrayList<>();
-        AtomicInteger macthCount = new AtomicInteger();
+        AtomicInteger matchCount = new AtomicInteger();
         movies.stream().filter(item -> item.getName().contains("YTS.")).forEach(item -> {
             try {
                 String movieName = item.getName().substring(0, item.getName().indexOf('(')).trim();
@@ -86,13 +86,13 @@ public class YTSCrawler {
                 item.setName(movieName);
                 item.setYear(Integer.parseInt(year));
                 item.setType(MOVIE);
-                updateYTSMovieDetails(driver, unsuccessfulLinks, macthCount, item);
+                updateYTSMovieDetails(driver, unsuccessfulLinks, matchCount, item);
             } catch (Exception e) {
                 System.out.println(item.getName());
             }
         });
         unsuccessfulLinks.forEach(System.out::println);
-        System.out.println("YTS matches : " + macthCount.get());
+        System.out.println("YTS matches : " + matchCount.get());
         System.out.println("YTS misses : " + unsuccessfulLinks.size());
     }
 
