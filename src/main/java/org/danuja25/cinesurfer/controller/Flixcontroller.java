@@ -33,7 +33,7 @@ public class Flixcontroller {
     }
 
     @GetMapping("/searchByCast/{castId}")
-    public ResponseEntity<List<Flix>> searchByCast(@RequestParam("castId") String castImdbId) {
+    public ResponseEntity<List<Flix>> searchByCast(@PathVariable("castId") String castImdbId) {
         return ResponseEntity.ok(flixService.getFlixesForCast(castImdbId));
     }
 
