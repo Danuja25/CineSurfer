@@ -28,8 +28,7 @@ RUN rm -rf /usr/local/tomcat/webapps/*
 # Copy the WAR file from the build stage into the Tomcat webapps directory
 COPY --from=build /app/target/*.war /usr/local/tomcat/webapps/ROOT.war
 
-# Expose port 8080 for the application
-EXPOSE 8080
+# Expose port 8500 for the application
+EXPOSE 8500
 
-# Start Tomcat
-CMD ["catalina.sh", "run"]
+# Start TomcatCMD ["catalina.sh", "run"]
