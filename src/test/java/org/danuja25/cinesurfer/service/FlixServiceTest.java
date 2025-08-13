@@ -106,7 +106,7 @@ class FlixServiceTest {
         List<Flix> movies = new ArrayList<>();
         Flix movie = new Flix();
         movie.setPath("C:\\Movies\\Some.Movie.2021.1080p.BluRay.x264.YTS");
-        movie.setName("Some Movie");
+        movie.setName("Some Movie 2021");
         movies.add(movie);
 
         flixService.getSeries(driver, movies);

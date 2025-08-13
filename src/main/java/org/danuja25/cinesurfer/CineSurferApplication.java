@@ -12,8 +12,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @SpringBootApplication
 public class CineSurferApplication implements CommandLineRunner {
 
-	@Autowired
-	private MapperService mapperService;
+//	@Autowired
+//	private MapperService mapperService;
 
 	public static void main(String[] args) {
 		SpringApplication.run(CineSurferApplication.class, args);
