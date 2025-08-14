@@ -6,12 +6,18 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import org.danuja25.cinesurfer.dataaccess.model.watchlist.WatchListEntity;
 import org.danuja25.cinesurfer.dataaccess.model.watchlist.WatchListRepository;
+import org.danuja25.cinesurfer.datatransfer.WatchListItem;
 import org.danuja25.cinesurfer.mapper.WatchListMapper;
 import org.mapstruct.factory.Mappers;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 import static java.util.Objects.isNull;
 
+@Service
 public class WatchListHandler {
 
     @Autowired
@@ -19,14 +25,29 @@ public class WatchListHandler {
 
     @Autowired
     private WatchListRepository watchListRepository;
-    private WatchListMapper watchListMapper;
+
+    private final WatchListMapper watchListMapper;
 
     public WatchListHandler() {
         this.watchListMapper = Mappers.getMapper(WatchListMapper.class);
     }
 
-    public void addToWatchList() {
+    public WatchListItem addToWatchList(WatchListItem watchListItem) {
+        WatchListEntity watchListEntity = watchListMapper.dtoToDao(watchListItem);
+        watchListEntity.setWatchOrder(getNextWatchorder());
+        WatchListEntity saved = watchListRepository.save(watchListEntity);
+        return watchListMapper.daoToDto(saved);
+    }
 
+    public List<WatchListItem> getWatchList() {
+        return watchListRepository.findAll(Sort.by(Sort.Direction.ASC, "watchOrder"))
+                                  .stream()
+                                  .map(watchListMapper::daoToDto)
+                                  .toList();
+    }
+
+    public void removeFromWatchList(long id) {
+        watchListRepository.deleteById(id);
     }
 
     private long getNextWatchorder() {
@@ -36,7 +57,7 @@ public class WatchListHandler {
 
         query.select(criteriaBuilder.max(root.get("watchOrder")));
         Long currentmaxWatchOrder = entityManager.createQuery(query)
-                                         .getSingleResult();
+                                                 .getSingleResult();
         return isNull(currentmaxWatchOrder) ? 1 : currentmaxWatchOrder + 1;
     }
 }
