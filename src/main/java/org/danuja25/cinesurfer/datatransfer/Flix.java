@@ -2,6 +2,7 @@ package org.danuja25.cinesurfer.datatransfer;
 
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
+import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
 
 import java.math.BigDecimal;
 import java.util.HashSet;
@@ -17,6 +18,7 @@ public class Flix {
     private String title;
     private Set<CastMemberEntity> cast;
     private Set<Tag> tags;
+    private PosterEntity poster;
     private BigDecimal size;
     private String disk;
     private String path;
@@ -25,6 +27,7 @@ public class Flix {
     public Flix() {
         cast = new HashSet<>();
         tags = new HashSet<>();
+        poster = null;
     }
 
     public Flix(String name, String disk, String path, BigDecimal size) {
@@ -46,6 +49,11 @@ public class Flix {
         this.size = size;
         this.disk = disk;
         this.path = path;
+    }
+
+    public Flix(String name, int year, String imdbId, String title, Set<CastMemberEntity> cast, Set<Tag> tags, PosterEntity poster, BigDecimal size, String disk, String path) {
+        this(name, year, imdbId, title, cast, tags, size, disk, path);
+        this.poster = poster;
     }
 
     public long getId() {
@@ -110,6 +118,14 @@ public class Flix {
 
     public void setTags(Set<Tag> tags) {
         this.tags = tags;
+    }
+
+    public PosterEntity getPoster() {
+        return poster;
+    }
+
+    public void setPoster(PosterEntity poster) {
+        this.poster = poster;
     }
 
     public BigDecimal getSize() {
