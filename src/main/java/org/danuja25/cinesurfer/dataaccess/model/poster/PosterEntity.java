@@ -11,7 +11,7 @@ public class PosterEntity {
     private Long id;
 
     @Lob
-    @Column(name = "image", nullable = false)
+    @Column(name = "image", nullable = false, columnDefinition = "LONGBLOB")
     private byte[] image;
 
     @OneToOne
