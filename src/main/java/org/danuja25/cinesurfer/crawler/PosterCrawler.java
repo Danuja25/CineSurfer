@@ -16,6 +16,7 @@ public class PosterCrawler {
 
     private static final String TITLE_URL = "https://www.imdb.com/title/";
     private static final String BASE_URL = "https://www.imdb.com";
+    private static final String IMAGE_URL_PREFIX = "https://m.media-amazon.com/images";
 
     private final PosterRepository posterRepository;
 
@@ -38,11 +39,19 @@ public class PosterCrawler {
             }
             String href = link.attr("href");
             Document posterPage = Jsoup.connect(BASE_URL + href).get();
-            Element img = posterPage.selectFirst("img");
+            Element img = posterPage.selectFirst("img[src^='" + IMAGE_URL_PREFIX + "']");
             if (img == null) {
                 return;
             }
             String src = img.attr("src");
+            String srcset = img.attr("srcset");
+            if (!srcset.isBlank()) {
+                String[] parts = srcset.split(",");
+                String last = parts[parts.length - 1].trim().split(" ")[0];
+                if (last.startsWith(IMAGE_URL_PREFIX)) {
+                    src = last;
+                }
+            }
             byte[] imageBytes = Jsoup.connect(src).ignoreContentType(true).execute().bodyAsBytes();
 
             PosterEntity poster = new PosterEntity();
