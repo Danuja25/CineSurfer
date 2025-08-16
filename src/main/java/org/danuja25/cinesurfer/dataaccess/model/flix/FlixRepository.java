@@ -14,13 +14,24 @@ public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
 
     Collection<FlixEntity> findByNameContainingAndYear(String name, int year);
 
-    @Query("SELECT f FROM FlixEntity f JOIN FETCH f.cast JOIN FETCH f.tags WHERE f.name = :name")
+    @Query("SELECT DISTINCT f FROM FlixEntity f " +
+            "LEFT JOIN FETCH f.cast " +
+            "LEFT JOIN FETCH f.tags " +
+            "LEFT JOIN FETCH f.poster " +
+            "WHERE f.name = :name")
     FlixEntity findByNameWithDetails(@Param("name") String name);
 
-    @Query("SELECT f FROM FlixEntity f JOIN FETCH f.cast JOIN FETCH f.tags")
+    @Query("SELECT DISTINCT f FROM FlixEntity f " +
+            "LEFT JOIN FETCH f.cast " +
+            "LEFT JOIN FETCH f.tags " +
+            "LEFT JOIN FETCH f.poster")
     Collection<FlixEntity> findAllWithDetails();
 
-    @Query("SELECT f FROM FlixEntity f JOIN FETCH f.cast JOIN FETCH f.tags WHERE f.imdbId IS NULL")
+    @Query("SELECT DISTINCT f FROM FlixEntity f " +
+            "LEFT JOIN FETCH f.cast " +
+            "LEFT JOIN FETCH f.tags " +
+            "LEFT JOIN FETCH f.poster " +
+            "WHERE f.imdbId IS NULL")
     Collection<FlixEntity> findByImdbIdIsNullWithDetails();
 
     // Add a new method to find all flixes by all fields in the FlixEntity class
