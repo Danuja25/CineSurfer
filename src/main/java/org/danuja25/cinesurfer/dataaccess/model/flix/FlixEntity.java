@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Digits;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
+import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
 import org.danuja25.cinesurfer.datatransfer.FlixType;
 
 import java.io.Serializable;
@@ -28,6 +29,8 @@ public class FlixEntity implements Serializable {
     private Set<CastMemberEntity> cast;
     @ManyToMany(fetch = FetchType.LAZY)
     private Set<Tag> tags;
+    @OneToOne(mappedBy = "flix", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private PosterEntity poster;
     @Column(updatable = false)
     private int rating;
     @Digits(integer=5, fraction=2)
@@ -117,6 +120,14 @@ public class FlixEntity implements Serializable {
 
     public void setCast(Set<CastMemberEntity> cast) {
         this.cast = cast;
+    }
+
+    public PosterEntity getPoster() {
+        return poster;
+    }
+
+    public void setPoster(PosterEntity poster) {
+        this.poster = poster;
     }
 
     public Set<Tag> getTags() {

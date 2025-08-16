@@ -3,7 +3,8 @@ package org.danuja25.cinesurfer.mapper;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.mapstruct.Mapper;
+import org.mapstruct.ReportingPolicy;
 
-@Mapper
+@Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface FlixMapper extends BaseMapper<FlixEntity, Flix> {
 }
