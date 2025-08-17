@@ -2,7 +2,9 @@ package org.danuja25.cinesurfer.dataaccess.model.castMember;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.danuja25.cinesurfer.dataaccess.model.castPhoto.CastPhotoEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
+import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
 
 import java.util.Set;
 
@@ -10,9 +12,14 @@ import java.util.Set;
 @Table(name = "cast_member")
 public class CastMemberEntity {
     private String name;
+
     @Id
     @Column(unique = true)
     private String imdbId;
+
+    @OneToOne(mappedBy = "cast_member", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private CastPhotoEntity photo;
+
     @ManyToMany(cascade = {
             CascadeType.ALL
     }, fetch = FetchType.LAZY, mappedBy = "cast")
@@ -41,6 +48,14 @@ public class CastMemberEntity {
 
     public void setImdbId(String imdbId) {
         this.imdbId = imdbId;
+    }
+
+    public CastPhotoEntity getPhoto() {
+        return photo;
+    }
+
+    public void setPhoto(CastPhotoEntity photo) {
+        this.photo = photo;
     }
 
     public Set<FlixEntity> getFlixSet() {

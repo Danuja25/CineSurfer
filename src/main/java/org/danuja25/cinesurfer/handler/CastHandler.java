@@ -1,5 +1,6 @@
 package org.danuja25.cinesurfer.handler;
 
+import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberRepository;
 import org.danuja25.cinesurfer.datatransfer.CastMember;
 import org.danuja25.cinesurfer.datatransfer.Flix;
@@ -19,6 +20,10 @@ public class CastHandler {
     public CastHandler(CastMemberRepository castMemberRepository) {
         this.castMemberRepository = castMemberRepository;
         this.castMapper = Mappers.getMapper(CastMapper.class);
+    }
+
+    public List<CastMemberEntity> getAllCastMemberEntities() {
+        return castMemberRepository.findAll().stream().toList();
     }
 
     public CastMember getCastMember(String imdbId) {

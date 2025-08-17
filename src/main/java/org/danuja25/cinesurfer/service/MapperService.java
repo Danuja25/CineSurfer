@@ -1,10 +1,7 @@
 package org.danuja25.cinesurfer.service;
 
 import org.apache.commons.lang3.StringUtils;
-import org.danuja25.cinesurfer.crawler.CSWebDriver;
-import org.danuja25.cinesurfer.crawler.CrawlerService;
-import org.danuja25.cinesurfer.crawler.PosterCrawler;
-import org.danuja25.cinesurfer.crawler.YTSCrawler;
+import org.danuja25.cinesurfer.crawler.*;
 import org.danuja25.cinesurfer.dataaccess.model.SurferProps;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.handler.FlixHandler;
@@ -36,17 +33,22 @@ public class MapperService {
     @Autowired
     private final PosterCrawler posterCrawler;
     @Autowired
+    private final CastPhotoCrawler photoCrawler;
+    @Autowired
     private final SurferProps props;
 
     private ReentrantLock mappingLock;
     final boolean loadFromDisk;
+    @Autowired
+    private CastService castService;
 
-    public MapperService(FileService fileService, FlixService flixService, FlixHandler flixHandler, YTSCrawler ytsCrawler, PosterCrawler posterCrawler, SurferProps props) {
+    public MapperService(FileService fileService, FlixService flixService, FlixHandler flixHandler, YTSCrawler ytsCrawler, PosterCrawler posterCrawler, CastPhotoCrawler photoCrawler, SurferProps props) {
         this.fileService = fileService;
         this.flixService = flixService;
         this.flixHandler = flixHandler;
         this.ytsCrawler = ytsCrawler;
         this.posterCrawler = posterCrawler;
+        this.photoCrawler = photoCrawler;
         this.props = props;
         this.mappingLock = new ReentrantLock(true);
         loadFromDisk = true;
@@ -84,6 +86,11 @@ public class MapperService {
     public void downloadPosters() {
         var pendingPosterList = flixService.getAllFlixEntities().stream().filter(flix -> isNull(flix.getPoster()) && nonNull(flix.getImdbId())).toList();
         posterCrawler.downloadPosters(pendingPosterList);
+    }
+
+    public void downloadCastPhotos() {
+        var pendingPhotoList = castService.getAllCastMemberEntities().stream().filter(member -> isNull(member.getPhoto()) && nonNull(member.getImdbId())).toList();
+        photoCrawler.downloadPosters(pendingPhotoList);
     }
 
     private void deDuplicate(List<Flix> repositoryFlixes, List<Flix> newFlixes) {

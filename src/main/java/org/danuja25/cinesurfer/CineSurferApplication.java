@@ -34,5 +34,6 @@ public class CineSurferApplication implements CommandLineRunner {
 	public void run(String... args) throws Exception {
 //		mapperService.map();
 //		mapperService.downloadPosters();
+		mapperService.downloadCastPhotos();
 	}
 }
