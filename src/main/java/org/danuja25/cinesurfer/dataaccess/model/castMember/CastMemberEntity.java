@@ -17,7 +17,7 @@ public class CastMemberEntity {
     @Column(unique = true)
     private String imdbId;
 
-    @OneToOne(mappedBy = "cast_member", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToOne(mappedBy = "member", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private CastPhotoEntity photo;
 
     @ManyToMany(cascade = {
