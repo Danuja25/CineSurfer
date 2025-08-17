@@ -5,6 +5,6 @@ import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;
 
-@Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE)
+@Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE, uses = PosterMapper.class)
 public interface FlixMapper extends BaseMapper<FlixEntity, Flix> {
 }
