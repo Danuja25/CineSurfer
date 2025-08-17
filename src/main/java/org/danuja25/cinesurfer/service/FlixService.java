@@ -16,6 +16,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static java.util.Objects.isNull;
+import static java.util.Objects.nonNull;
 
 @Service
 public class FlixService {
@@ -42,6 +43,18 @@ public class FlixService {
 
     public List<Flix> getFlixesForCast(final String castImdbId) {
         return castHandler.getFlixesForCast(castImdbId);
+    }
+
+    public void populateImdbIds() {
+        List<Flix> flixes = flixHandler.getFlixesWithoutImdbid();
+        List<String> unsuccessful = new ArrayList<>();
+        flixes.stream()
+              .filter(flix -> nonNull(flix.getName()) && !flix.getName().isBlank() && flix.getYear() > 0)
+              .forEach(flix -> imdbCrawler.findImdbId(flix)
+                                          .ifPresentOrElse(flix::setImdbId,
+                                                  () -> unsuccessful.add(flix.getName() + " " + flix.getYear())));
+        flixHandler.saveAll(flixes);
+        unsuccessful.forEach(System.out::println);
     }
 
     public void getSeries(WebDriver driver, List<Flix> movies) {

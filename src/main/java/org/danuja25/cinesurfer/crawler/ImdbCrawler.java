@@ -5,6 +5,9 @@ import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberRepository;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
 import org.danuja25.cinesurfer.dataaccess.model.tag.TagRepository;
 import org.danuja25.cinesurfer.datatransfer.Flix;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebDriverException;
@@ -15,6 +18,9 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
 
@@ -49,6 +55,45 @@ public class ImdbCrawler {
         List<String> unsuccessfulLinks = new ArrayList<>();
         movies.forEach(movie -> fillImdbDetails(driver, unsuccessfulLinks, movie, true));
         unsuccessfulLinks.forEach(System.out::println);
+    }
+
+    /**
+     * Find the IMDb id for the given flix by performing the same steps a user would
+     * on the <a href="https://www.imdb.com/search/title/">IMDb advanced search</a> page,
+     * but using HTTP requests and HTML parsing instead of a browser.
+     * <ol>
+     *     <li>Navigate to the search page with the flix name and year as query parameters.</li>
+     *     <li>Select the search result whose title and year match the flix.</li>
+     *     <li>Extract and return the IMDb id from the result link.</li>
+     * </ol>
+     *
+     * @param flix flix whose IMDb id should be looked up
+     * @return optional IMDb id if a matching result was found
+     */
+    public Optional<String> findImdbId(Flix flix) {
+        String year = String.valueOf(flix.getYear());
+        try {
+            String query = URLEncoder.encode(flix.getName(), StandardCharsets.UTF_8);
+            String url = String.format(
+                    "https://www.imdb.com/search/title/?title=%s&release_date=%s-01-01,%s-12-31",
+                    query, year, year);
+            Document doc = Jsoup.connect(url).get();
+            for (Element item : doc.select("div.ipc-metadata-list-summary-item")) {
+                String title = item.selectFirst("h3").text().replaceFirst("^\\d+\\.\\s*", "").trim();
+                String resultYear = item.selectFirst(".dli-title-metadata-item")
+                                        .text()
+                                        .replaceAll("[^0-9]", "");
+                if (title.equalsIgnoreCase(flix.getName()) && resultYear.equals(year)) {
+                    Element link = item.selectFirst("a");
+                    if (link != null) {
+                        return Optional.of(extractImdbId(link.attr("href")));
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return Optional.empty();
     }
 
     public void fillImdbDetails(WebDriver driver, List<String> unsuccessfulLinks, Flix flix, boolean isSeries) {
