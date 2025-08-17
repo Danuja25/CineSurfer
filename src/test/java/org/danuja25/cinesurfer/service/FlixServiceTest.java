@@ -114,4 +114,29 @@ class FlixServiceTest {
         verify(imdbCrawler, times(1)).fillImdbDetails(eq(driver), anyList(), eq(movie), eq(true));
     }
 
+    @Test
+    void populateImdbIdsProcessesFlixesWithNameAndYear() {
+        Flix valid = new Flix();
+        valid.setName("Test Movie");
+        valid.setYear(2020);
+
+        Flix invalid = new Flix();
+        invalid.setName("NoYear");
+        invalid.setYear(0);
+
+        List<Flix> flixes = new ArrayList<>();
+        flixes.add(valid);
+        flixes.add(invalid);
+
+        when(flixHandler.getFlixesWithoutImdbid()).thenReturn(flixes);
+
+        when(imdbCrawler.findImdbId(eq(valid))).thenReturn(java.util.Optional.of("tt123"));
+
+        flixService.populateImdbIds();
+
+        verify(imdbCrawler, times(1)).findImdbId(eq(valid));
+        verify(imdbCrawler, never()).findImdbId(eq(invalid));
+        verify(flixHandler).saveAll(flixes);
+    }
+
 }
