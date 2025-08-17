@@ -12,7 +12,7 @@ import java.util.Collections;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = Flixcontroller.class)
@@ -25,12 +25,15 @@ public class FlixControllerTest {
     @MockBean
     private FlixService flixService;
 
+    @MockBean
+    private MapperService mapperService; // Just to address the mapper in application class
+
     @Test
     public void searchByCastInvokesService() throws Exception {
         String castId = "nm0000001";
         when(flixService.getFlixesForCast(castId)).thenReturn(Collections.emptyList());
 
-        mockMvc.perform(get("/v1/flix/searchByCast/" + castId))
+        mockMvc.perform(post("/v1/flix/searchByCast/" + castId))
                 .andExpect(status().isOk());
 
         verify(flixService).getFlixesForCast(castId);

@@ -52,6 +52,7 @@ public class PosterCrawler {
                     src = last;
                 }
             }
+            System.out.println(src);
             byte[] imageBytes = Jsoup.connect(src).ignoreContentType(true).execute().bodyAsBytes();
 
             PosterEntity poster = new PosterEntity();

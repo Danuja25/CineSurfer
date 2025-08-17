@@ -3,6 +3,7 @@ package org.danuja25.cinesurfer.service;
 import org.apache.commons.lang3.StringUtils;
 import org.danuja25.cinesurfer.crawler.CSWebDriver;
 import org.danuja25.cinesurfer.crawler.CrawlerService;
+import org.danuja25.cinesurfer.crawler.PosterCrawler;
 import org.danuja25.cinesurfer.crawler.YTSCrawler;
 import org.danuja25.cinesurfer.dataaccess.model.SurferProps;
 import org.danuja25.cinesurfer.datatransfer.Flix;
@@ -18,6 +19,9 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import static java.util.Objects.isNull;
+import static java.util.Objects.nonNull;
+
 @Service
 public class MapperService {
 
@@ -30,16 +34,19 @@ public class MapperService {
     @Autowired
     private final YTSCrawler ytsCrawler;
     @Autowired
+    private final PosterCrawler posterCrawler;
+    @Autowired
     private final SurferProps props;
 
     private ReentrantLock mappingLock;
     final boolean loadFromDisk;
 
-    public MapperService(FileService fileService, FlixService flixService, FlixHandler flixHandler, YTSCrawler ytsCrawler, SurferProps props) {
+    public MapperService(FileService fileService, FlixService flixService, FlixHandler flixHandler, YTSCrawler ytsCrawler, PosterCrawler posterCrawler, SurferProps props) {
         this.fileService = fileService;
         this.flixService = flixService;
         this.flixHandler = flixHandler;
         this.ytsCrawler = ytsCrawler;
+        this.posterCrawler = posterCrawler;
         this.props = props;
         this.mappingLock = new ReentrantLock(true);
         loadFromDisk = true;
@@ -72,6 +79,11 @@ public class MapperService {
             mappingLock.unlock();
         }
 
+    }
+
+    public void downloadPosters() {
+        var pendingPosterList = flixService.getAllFlixEntities().stream().filter(flix -> isNull(flix.getPoster()) && nonNull(flix.getImdbId())).toList();
+        posterCrawler.downloadPosters(pendingPosterList);
     }
 
     private void deDuplicate(List<Flix> repositoryFlixes, List<Flix> newFlixes) {

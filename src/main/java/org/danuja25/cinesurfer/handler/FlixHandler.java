@@ -1,5 +1,6 @@
 package org.danuja25.cinesurfer.handler;
 
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
@@ -34,6 +35,10 @@ public class FlixHandler {
 
     public List<Flix> getAllFlixes() {
         return flixRepository.findAllWithDetails().stream().map(flixMapper::daoToDto).toList();
+    }
+
+    public List<FlixEntity> getAllFlixEntities() {
+        return flixRepository.findAll().stream().toList();
     }
 
     public List<Flix> getFlixesWithoutImdbid() {

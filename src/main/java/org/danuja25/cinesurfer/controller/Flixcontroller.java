@@ -27,12 +27,12 @@ public class Flixcontroller {
         return ResponseEntity.ok(flixService.getAllFlixes());
     }
 
-    @GetMapping("/search")
+    @PostMapping("/search")
     public ResponseEntity<List<Flix>> search(@RequestBody FlixSearchParams params) {
         return ResponseEntity.ok(flixService.search(params));
     }
 
-    @GetMapping("/searchByCast/{castId}")
+    @PostMapping("/searchByCast/{castId}")
     public ResponseEntity<List<Flix>> searchByCast(@PathVariable("castId") String castImdbId) {
         return ResponseEntity.ok(flixService.getFlixesForCast(castImdbId));
     }

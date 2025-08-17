@@ -1,6 +1,7 @@
 package org.danuja25.cinesurfer.service;
 
 import org.danuja25.cinesurfer.crawler.ImdbCrawler;
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.danuja25.cinesurfer.handler.CastHandler;
@@ -33,6 +34,10 @@ public class FlixService {
 
     public List<Flix> getAllFlixes() {
         return flixHandler.getAllFlixes();
+    }
+
+    public List<FlixEntity> getAllFlixEntities() {
+        return flixHandler.getAllFlixEntities();
     }
 
     public List<Flix> getFlixesForCast(final String castImdbId) {
