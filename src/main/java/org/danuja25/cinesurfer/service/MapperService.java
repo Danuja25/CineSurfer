@@ -93,6 +93,14 @@ public class MapperService {
         photoCrawler.downloadPosters(pendingPhotoList);
     }
 
+    public void mapImdbIds() {
+        flixService.populateImdbIds();
+    }
+
+    public void mapCastAndTags() {
+        flixService.populateCastAndTags();
+    }
+
     private void deDuplicate(List<Flix> repositoryFlixes, List<Flix> newFlixes) {
         HashMap<String, Flix> repoFlixMap = new HashMap<>();
         List<Flix> duplicates = new ArrayList<>();

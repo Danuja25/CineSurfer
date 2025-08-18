@@ -58,10 +58,10 @@ public class CastPhotoCrawler {
             System.out.println(src);
             byte[] imageBytes = Jsoup.connect(src).ignoreContentType(true).execute().bodyAsBytes();
 
-//            CastPhotoEntity photo = new CastPhotoEntity();
-//            photo.setImage(imageBytes);
-//            photo.setMember(member);
-//            photoRepository.save(photo);
+            CastPhotoEntity photo = new CastPhotoEntity();
+            photo.setImage(imageBytes);
+            photo.setMember(member);
+            photoRepository.save(photo);
         } catch (IOException e) {
             e.printStackTrace();
         }

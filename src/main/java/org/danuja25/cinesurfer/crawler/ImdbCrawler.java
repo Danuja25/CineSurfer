@@ -78,10 +78,11 @@ public class ImdbCrawler {
             String url = String.format(
                     "https://www.imdb.com/search/title/?title=%s&release_date=%s-01-01,%s-12-31",
                     query, year, year);
+            System.out.println("Searching for " + url);
             Document doc = Jsoup.connect(url).get();
-            for (Element item : doc.select("div.ipc-metadata-list-summary-item")) {
-                String title = item.selectFirst("h3").text().replaceFirst("^\\d+\\.\\s*", "").trim();
-                String resultYear = item.selectFirst(".dli-title-metadata-item")
+            for (Element item : doc.select("li.ipc-metadata-list-summary-item")) {
+                String title = item.selectFirst("h3").text().replaceFirst("^\\d+\\.\\s*", "").replaceAll("[^a-zA-Z0-9]+","").trim();
+                String resultYear = Objects.requireNonNull(item.selectFirst(".dli-title-metadata-item"))
                                         .text()
                                         .replaceAll("[^0-9]", "");
                 if (title.equalsIgnoreCase(flix.getName()) && resultYear.equals(year)) {
@@ -91,7 +92,7 @@ public class ImdbCrawler {
                     }
                 }
             }
-        } catch (IOException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return Optional.empty();
@@ -277,8 +278,9 @@ public class ImdbCrawler {
                 }
                 cast.add(entity);
             }
+            System.out.println("Cast set for " + flix.getName());
             flix.setCast(cast);
-        } catch (IOException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
 
@@ -294,7 +296,7 @@ public class ImdbCrawler {
                 tags.add(tag);
             }
             flix.setTags(tags);
-        } catch (IOException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
     }

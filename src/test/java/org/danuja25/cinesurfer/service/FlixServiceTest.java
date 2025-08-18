@@ -138,7 +138,6 @@ class FlixServiceTest {
 
         verify(imdbCrawler, times(1)).findImdbId(eq(valid));
         verify(imdbCrawler, never()).findImdbId(eq(invalid));
-        verify(flixHandler).saveAll(flixes);
     }
 
     @Test

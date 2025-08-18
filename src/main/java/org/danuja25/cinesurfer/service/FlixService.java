@@ -69,6 +69,8 @@ public class FlixService {
                                               .ifPresentOrElse(flix::setImdbId,
                                                       () -> unsuccessful.add(flix.getName() + " " + flix.getYear())));
         flixHandler.saveAll(flixes);
+        System.out.println("Total: " + flixes.size());
+        System.out.println("Unsuccessful: " + unsuccessful.size());
         unsuccessful.forEach(System.out::println);
     }
 
@@ -80,6 +82,7 @@ public class FlixService {
         List<Flix> flixes = flixHandler.getAllFlixes();
         flixes.stream()
               .filter(flix -> nonNull(flix.getImdbId()) && !flix.getImdbId().isBlank())
+                .filter(flix -> isNull(flix.getCast()) || isNull(flix.getTags()))
               .forEach(imdbCrawler::fillCastAndTags);
         flixHandler.saveAll(flixes);
     }
