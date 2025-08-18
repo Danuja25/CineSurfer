@@ -12,6 +12,14 @@ public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
 
     List<FlixEntity> findByNameContainingIgnoreCase(String name, Pageable paging);
 
+    @Query(value = "SELECT DISTINCT f FROM FlixEntity f " +
+            "LEFT JOIN FETCH f.cast " +
+            "LEFT JOIN FETCH f.tags " +
+            "LEFT JOIN FETCH f.poster " +
+            "WHERE LOWER(f.name) LIKE LOWER(CONCAT('%', :name, '%'))",
+            countQuery = "SELECT COUNT(f) FROM FlixEntity f WHERE LOWER(f.name) LIKE LOWER(CONCAT('%', :name, '%'))")
+    List<FlixEntity> findByNameContainingIgnoreCaseWithDetails(@Param("name") String name, Pageable paging);
+
     Collection<FlixEntity> findByNameContainingAndYear(String name, int year);
 
     @Query("SELECT DISTINCT f FROM FlixEntity f " +
