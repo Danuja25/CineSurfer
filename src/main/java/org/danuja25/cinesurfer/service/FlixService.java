@@ -4,6 +4,8 @@ import org.danuja25.cinesurfer.crawler.ImdbCrawler;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
+import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
+import org.danuja25.cinesurfer.datatransfer.ImdbSearchResult;
 import org.danuja25.cinesurfer.handler.CastHandler;
 import org.danuja25.cinesurfer.handler.FlixHandler;
 import org.openqa.selenium.WebDriver;
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -43,6 +46,18 @@ public class FlixService {
 
     public List<Flix> getFlixesForCast(final String castImdbId) {
         return castHandler.getFlixesForCast(castImdbId);
+    }
+
+    public Optional<FlixImdbSearch> getNextFlixForImdb() {
+        return flixHandler.getFlixesWithoutImdbid()
+                          .stream()
+                          .filter(flix -> nonNull(flix.getName()) && !flix.getName().isBlank() && flix.getYear() > 0)
+                          .findFirst()
+                          .map(flix -> new FlixImdbSearch(flix, imdbCrawler.searchImdb(flix)));
+    }
+
+    public void assignImdbId(long flixId, String imdbId) {
+        flixHandler.updateImdbId(flixId, imdbId);
     }
 
     public void populateImdbIds() {

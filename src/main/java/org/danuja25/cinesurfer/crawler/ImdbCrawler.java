@@ -5,6 +5,7 @@ import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberRepository;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
 import org.danuja25.cinesurfer.dataaccess.model.tag.TagRepository;
 import org.danuja25.cinesurfer.datatransfer.Flix;
+import org.danuja25.cinesurfer.datatransfer.ImdbSearchResult;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -94,6 +95,61 @@ public class ImdbCrawler {
             e.printStackTrace();
         }
         return Optional.empty();
+    }
+
+    /**
+     * Search IMDb for possible matches of the given flix and return the first {@code limit}
+     * results. Each result contains the IMDb id, title, year and poster image url so that
+     * the user can decide which one is correct.
+     *
+     * @param flix  flix to search for
+     * @param limit maximum number of matches to return
+     * @return list of search results
+     */
+    public List<ImdbSearchResult> searchImdb(Flix flix, int limit) {
+        String year = String.valueOf(flix.getYear());
+        List<ImdbSearchResult> results = new ArrayList<>();
+        try {
+            String query = URLEncoder.encode(flix.getName(), StandardCharsets.UTF_8);
+            String url = String.format(
+                    "https://www.imdb.com/search/title/?title=%s&release_date=%s-01-01,%s-12-31",
+                    query, year, year);
+            Document doc = Jsoup.connect(url).get();
+            for (Element item : doc.select("div.ipc-metadata-list-summary-item")) {
+                Element link = item.selectFirst("a");
+                if (link == null) {
+                    continue;
+                }
+                String imdbId = extractImdbId(link.attr("href"));
+                String title = item.selectFirst("h3").text().replaceFirst("^\\d+\\.\\s*", "").trim();
+                String resultYearStr = Optional.ofNullable(item.selectFirst(".dli-title-metadata-item"))
+                                                .map(Element::text)
+                                                .orElse("0")
+                                                .replaceAll("[^0-9]", "");
+                int resultYear = 0;
+                try {
+                    resultYear = Integer.parseInt(resultYearStr);
+                } catch (NumberFormatException ignored) {
+                }
+                String poster = Optional.ofNullable(item.selectFirst("img"))
+                                        .map(img -> img.attr("src"))
+                                        .orElse(null);
+                results.add(new ImdbSearchResult(imdbId, title, resultYear, poster));
+                if (results.size() >= limit) {
+                    break;
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return results;
+    }
+
+    /**
+     * Convenience overload returning the first 10 results from IMDb.
+     */
+    public List<ImdbSearchResult> searchImdb(Flix flix) {
+        return searchImdb(flix, 10);
     }
 
     public void fillImdbDetails(WebDriver driver, List<String> unsuccessfulLinks, Flix flix, boolean isSeries) {
@@ -249,7 +305,8 @@ public class ImdbCrawler {
     }
 
     private static String extractImdbId(final String link) {
-        return link.substring(0, link.indexOf("/?ref")).replace("https://www.imdb.com/title/", "");
+        String fullLink = link.startsWith("http") ? link : "https://www.imdb.com" + link;
+        return fullLink.substring(0, fullLink.indexOf("/?ref")).replace("https://www.imdb.com/title/", "");
     }
 
     private static String extractCastId(final String link) {

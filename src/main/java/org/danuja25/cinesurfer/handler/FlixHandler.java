@@ -62,6 +62,13 @@ public class FlixHandler {
         flixes.stream().filter(Objects::nonNull).forEach(flix -> flixRepository.save(flixMapper.dtoToDao(flix)));
     }
 
+    public void updateImdbId(long flixId, String imdbId) {
+        flixRepository.findById(flixId).ifPresent(flix -> {
+            flix.setImdbId(imdbId);
+            flixRepository.save(flix);
+        });
+    }
+
 //    public Page<EmployeeProjectView> findEmployeeProjectsExampleMatcher(EmployeeRequestDTO employeeRequestDTO)
 //    {
 //        /* Build Search object */

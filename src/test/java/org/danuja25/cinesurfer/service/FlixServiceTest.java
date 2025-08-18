@@ -3,6 +3,8 @@ package org.danuja25.cinesurfer.service;
 import org.danuja25.cinesurfer.crawler.ImdbCrawler;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
+import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
+import org.danuja25.cinesurfer.datatransfer.ImdbSearchResult;
 import org.danuja25.cinesurfer.handler.CastHandler;
 import org.danuja25.cinesurfer.handler.FlixHandler;
 import org.junit.jupiter.api.BeforeEach;
@@ -137,6 +139,28 @@ class FlixServiceTest {
         verify(imdbCrawler, times(1)).findImdbId(eq(valid));
         verify(imdbCrawler, never()).findImdbId(eq(invalid));
         verify(flixHandler).saveAll(flixes);
+    }
+
+    @Test
+    void getNextFlixForImdbReturnsMatches() {
+        Flix flix = new Flix();
+        flix.setName("Test");
+        flix.setYear(2020);
+        when(flixHandler.getFlixesWithoutImdbid()).thenReturn(List.of(flix));
+        List<ImdbSearchResult> matches = List.of(new ImdbSearchResult("tt1", "Test", 2020, null));
+        when(imdbCrawler.searchImdb(flix)).thenReturn(matches);
+
+        var result = flixService.getNextFlixForImdb();
+
+        assertTrue(result.isPresent());
+        assertEquals(flix, result.get().flix());
+        assertEquals(matches, result.get().matches());
+    }
+
+    @Test
+    void assignImdbIdDelegatesToHandler() {
+        flixService.assignImdbId(1L, "tt123");
+        verify(flixHandler).updateImdbId(1L, "tt123");
     }
 
 }
