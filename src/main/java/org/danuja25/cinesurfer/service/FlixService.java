@@ -66,10 +66,22 @@ public class FlixService {
         flixes.stream()
               .filter(flix -> nonNull(flix.getName()) && !flix.getName().isBlank() && flix.getYear() > 0)
               .forEach(flix -> imdbCrawler.findImdbId(flix)
-                                          .ifPresentOrElse(flix::setImdbId,
-                                                  () -> unsuccessful.add(flix.getName() + " " + flix.getYear())));
+                                              .ifPresentOrElse(flix::setImdbId,
+                                                      () -> unsuccessful.add(flix.getName() + " " + flix.getYear())));
         flixHandler.saveAll(flixes);
         unsuccessful.forEach(System.out::println);
+    }
+
+    /**
+     * For each flix that already has an IMDb id, look up the cast members and
+     * tags from IMDb and persist the updated flix.
+     */
+    public void populateCastAndTags() {
+        List<Flix> flixes = flixHandler.getAllFlixes();
+        flixes.stream()
+              .filter(flix -> nonNull(flix.getImdbId()) && !flix.getImdbId().isBlank())
+              .forEach(imdbCrawler::fillCastAndTags);
+        flixHandler.saveAll(flixes);
     }
 
     public void getSeries(WebDriver driver, List<Flix> movies) {
