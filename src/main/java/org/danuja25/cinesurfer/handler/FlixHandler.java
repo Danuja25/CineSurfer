@@ -2,6 +2,7 @@ package org.danuja25.cinesurfer.handler;
 
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
+import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.danuja25.cinesurfer.mapper.FlixMapper;
@@ -11,6 +12,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Objects;
@@ -19,6 +22,8 @@ import static java.util.Objects.nonNull;
 
 @Service
 public class FlixHandler {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(FlixHandler.class);
 
     @Autowired
     private FlixRepository flixRepository;
@@ -59,11 +64,35 @@ public class FlixHandler {
     }
 
     public void addFlix(Flix flix) {
-        flixRepository.save(flixMapper.dtoToDao(flix));
+        FlixEntity flixEntity = flixMapper.dtoToDao(flix);
+        PosterEntity poster = flixEntity.getPoster();
+        if (poster != null) {
+            if (poster.getImage() != null && poster.getImage().length > 0) {
+                poster.setFlix(flixEntity);
+            } else {
+                LOGGER.warn("Poster for {} not saved due to missing image data", flixEntity.getName());
+                flixEntity.setPoster(null);
+            }
+        }
+        flixRepository.save(flixEntity);
     }
 
     public void saveAll(List<Flix> flixes) {
-        flixes.stream().filter(Objects::nonNull).forEach(flix -> flixRepository.save(flixMapper.dtoToDao(flix)));
+        flixes.stream()
+              .filter(Objects::nonNull)
+              .map(flixMapper::dtoToDao)
+              .forEach(flixEntity -> {
+                  PosterEntity poster = flixEntity.getPoster();
+                  if (poster != null) {
+                      if (poster.getImage() != null && poster.getImage().length > 0) {
+                          poster.setFlix(flixEntity);
+                      } else {
+                          LOGGER.warn("Poster for {} not saved due to missing image data", flixEntity.getName());
+                          flixEntity.setPoster(null);
+                      }
+                  }
+                  flixRepository.save(flixEntity);
+              });
     }
 
     public void updateImdbId(long flixId, String imdbId) {
