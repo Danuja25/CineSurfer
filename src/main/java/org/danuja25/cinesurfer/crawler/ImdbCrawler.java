@@ -248,6 +248,57 @@ public class ImdbCrawler {
         fillTagDetails(driver, movie);
     }
 
+    /**
+     * Populate cast and tag information for the given flix by scraping the
+     * public IMDb title and keywords pages using simple HTTP requests and
+     * HTML parsing. Any discovered {@link CastMemberEntity} and {@link Tag}
+     * instances are persisted and linked to the supplied flix.
+     *
+     * @param flix flix whose cast and tags should be looked up
+     */
+    public void fillCastAndTags(Flix flix) {
+        if (flix == null || flix.getImdbId() == null || flix.getImdbId().isBlank()) {
+            return;
+        }
+
+        // --- Cast members ---
+        try {
+            Document doc = Jsoup.connect(FLIX_PAGE + flix.getImdbId()).get();
+            Set<CastMemberEntity> cast = new HashSet<>();
+            for (Element actorLink : doc.select("a[data-testid=title-cast-item__actor]")) {
+                String name = actorLink.text();
+                String castId = extractCastId(actorLink.attr("href"));
+                CastMemberEntity entity = castMemberRepository.findByImdbId(castId);
+                if (entity == null) {
+                    entity = new CastMemberEntity();
+                    entity.setName(name);
+                    entity.setImdbId(castId);
+                    castMemberRepository.save(entity);
+                }
+                cast.add(entity);
+            }
+            flix.setCast(cast);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        // --- Tags ---
+        try {
+            Document tagDoc = Jsoup.connect(FLIX_PAGE + flix.getImdbId() + "/keywords/").get();
+            Set<Tag> tags = new HashSet<>();
+            for (Element tagElement : tagDoc.select("a.ipc-metadata-list-summary-item__t")) {
+                Tag tag = new Tag();
+                tag.setName(tagElement.text());
+                tag.setImdbCode(extractTagCode(tagElement.attr("href")));
+                tagRepository.save(tag);
+                tags.add(tag);
+            }
+            flix.setTags(tags);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
     public void fillCastDetails(WebDriver driver, Flix movie) {
         Set<CastMemberEntity> cast = new HashSet<>();
         driver.get(FLIX_PAGE.concat(movie.getImdbId()));
@@ -315,7 +366,13 @@ public class ImdbCrawler {
     }
 
     private static String extractTagCode(final String link) {
-        String filtered = link.replace("/search/keyword/?keywords=", "");
-        return filtered.substring(0, filtered.indexOf('&'));
+        String filtered = link;
+        if (filtered.contains("/search/keyword/?keywords=")) {
+            filtered = filtered.replace("/search/keyword/?keywords=", "");
+        } else if (filtered.contains("/search/title/?keywords=")) {
+            filtered = filtered.replace("/search/title/?keywords=", "");
+        }
+        int end = filtered.indexOf('&');
+        return end > -1 ? filtered.substring(0, end) : filtered;
     }
 }
