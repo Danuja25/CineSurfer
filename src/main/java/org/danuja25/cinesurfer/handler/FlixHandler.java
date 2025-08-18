@@ -48,8 +48,12 @@ public class FlixHandler {
     public List<Flix> getFlixes(FlixSearchParams params) {
         Pageable paging = PageRequest.of(params.getPageNo(), params.getPageSize(), getSortOrder(params));
         if(nonNull(params.getName()) && !params.getName().isBlank()){
-            return flixRepository.
-                    findByNameContainingIgnoreCase(params.getName(), paging).stream().filter(Objects::nonNull).map(flixMapper::daoToDto).toList();
+            return flixRepository
+                    .findByNameContainingIgnoreCaseWithDetails(params.getName(), paging)
+                    .stream()
+                    .filter(Objects::nonNull)
+                    .map(flixMapper::daoToDto)
+                    .toList();
         }
         return List.of();
     }
