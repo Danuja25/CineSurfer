@@ -35,11 +35,11 @@ public class FlixHandler {
     }
 
     public Flix getFlix(String name) {
-        return flixMapper.daoToDto(flixRepository.findByNameWithDetails(name));
+        return flixMapper.daoToDto(flixRepository.findByName(name));
     }
 
     public List<Flix> getAllFlixes() {
-        return flixRepository.findAllWithDetails().stream().map(flixMapper::daoToDto).toList();
+        return flixRepository.findAll().stream().map(flixMapper::daoToDto).toList();
     }
 
     public List<FlixEntity> getAllFlixEntities() {
@@ -47,14 +47,14 @@ public class FlixHandler {
     }
 
     public List<Flix> getFlixesWithoutImdbid() {
-        return flixRepository.findByImdbIdIsNullWithDetails().stream().filter(Objects::nonNull).map(flixMapper::daoToDto).toList();
+        return flixRepository.findByImdbIdIsNull().stream().filter(Objects::nonNull).map(flixMapper::daoToDto).toList();
     }
 
     public List<Flix> getFlixes(FlixSearchParams params) {
         Pageable paging = PageRequest.of(params.getPageNo(), params.getPageSize(), getSortOrder(params));
         if(nonNull(params.getName()) && !params.getName().isBlank()){
             return flixRepository
-                    .findByNameContainingIgnoreCaseWithDetails(params.getName(), paging)
+                    .findByNameContainingIgnoreCase(params.getName(), paging)
                     .stream()
                     .filter(Objects::nonNull)
                     .map(flixMapper::daoToDto)
