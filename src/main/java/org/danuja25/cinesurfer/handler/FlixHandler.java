@@ -51,7 +51,8 @@ public class FlixHandler {
     }
 
     public List<Flix> getFlixes(FlixSearchParams params) {
-        Pageable paging = PageRequest.of(params.getPageNo(), params.getPageSize(), getSortOrder(params));
+        int page = Math.max(0, params.getPageNo() - 1);
+        Pageable paging = PageRequest.of(page, params.getPageSize(), getSortOrder(params));
         if(nonNull(params.getName()) && !params.getName().isBlank()){
             return flixRepository
                     .findByNameContainingIgnoreCase(params.getName(), paging)
