@@ -12,7 +12,11 @@ import java.util.Collections;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = Flixcontroller.class)
@@ -37,5 +41,16 @@ public class FlixControllerTest {
                 .andExpect(status().isOk());
 
         verify(flixService).getFlixesForCast(castId);
+    }
+
+    @Test
+    public void updateFlixInvokesService() throws Exception {
+        long id = 1L;
+        mockMvc.perform(put("/v1/flix/" + id)
+                        .contentType(APPLICATION_JSON)
+                        .content("{}"))
+               .andExpect(status().isOk());
+
+        verify(flixService).updateFlix(eq(id), any());
     }
 }

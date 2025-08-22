@@ -78,6 +78,23 @@ public class FlixHandler {
         flixRepository.save(flixEntity);
     }
 
+    public void updateFlix(long id, Flix flix) {
+        flixRepository.findById(id).ifPresent(existing -> {
+            FlixEntity updated = flixMapper.dtoToDao(flix);
+            updated.setId(existing.getId());
+            PosterEntity poster = updated.getPoster();
+            if (poster != null) {
+                if (poster.getImage() != null && poster.getImage().length > 0) {
+                    poster.setFlix(updated);
+                } else {
+                    LOGGER.warn("Poster for {} not saved due to missing image data", updated.getName());
+                    updated.setPoster(null);
+                }
+            }
+            flixRepository.save(updated);
+        });
+    }
+
     public void saveAll(List<Flix> flixes) {
         flixes.stream()
               .filter(Objects::nonNull)
