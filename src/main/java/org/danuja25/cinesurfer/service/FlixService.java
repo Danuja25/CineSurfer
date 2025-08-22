@@ -60,6 +60,10 @@ public class FlixService {
         flixHandler.updateImdbId(flixId, imdbId);
     }
 
+    public void updateFlix(long id, Flix flix) {
+        flixHandler.updateFlix(id, flix);
+    }
+
     public void populateImdbIds() {
         List<Flix> flixes = flixHandler.getFlixesWithoutImdbid();
         List<String> unsuccessful = new ArrayList<>();

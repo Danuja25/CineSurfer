@@ -162,4 +162,10 @@ class FlixServiceTest {
         verify(flixHandler).updateImdbId(1L, "tt123");
     }
 
+    @Test
+    void updateFlixDelegatesToHandler() {
+        Flix flix = new Flix();
+        flixService.updateFlix(1L, flix);
+        verify(flixHandler).updateFlix(1L, flix);
+    }
 }

@@ -51,4 +51,10 @@ public class Flixcontroller {
         return ResponseEntity.ok().build();
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<Void> updateFlix(@PathVariable("id") long id, @RequestBody Flix flix) {
+        flixService.updateFlix(id, flix);
+        return ResponseEntity.ok().build();
+    }
+
 }
