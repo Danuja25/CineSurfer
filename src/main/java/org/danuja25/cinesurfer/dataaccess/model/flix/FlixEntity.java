@@ -14,7 +14,9 @@ import java.util.Objects;
 import java.util.Set;
 
 @Entity
-@Table(name = "flix")
+@Table(name = "flix", indexes = {
+        @Index(name = "idx_flix_name", columnList = "name")
+})
 public class FlixEntity implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
