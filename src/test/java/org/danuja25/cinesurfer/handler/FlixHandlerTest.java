@@ -33,13 +33,13 @@ class FlixHandlerTest {
     @Test
     void getFlixesAdjustsPageNumber() {
         FlixSearchParams params = new FlixSearchParams("test", null, 0, null, null, null, null, false, 1, 10, "name", "asc");
-        when(flixRepository.findByNameContainingIgnoreCase(anyString(), any(Pageable.class)))
+        when(flixRepository.findDistinctByNameContainingIgnoreCase(anyString(), any(Pageable.class)))
                 .thenReturn(Collections.emptyList());
 
         flixHandler.getFlixes(params);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(flixRepository).findByNameContainingIgnoreCase(anyString(), captor.capture());
+        verify(flixRepository).findDistinctByNameContainingIgnoreCase(anyString(), captor.capture());
         assertEquals(0, captor.getValue().getPageNumber());
     }
 }

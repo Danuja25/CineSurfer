@@ -55,7 +55,7 @@ public class FlixHandler {
         Pageable paging = PageRequest.of(page, params.getPageSize(), getSortOrder(params));
         if(nonNull(params.getName()) && !params.getName().isBlank()){
             return flixRepository
-                    .findByNameContainingIgnoreCase(params.getName(), paging)
+                    .findDistinctByNameContainingIgnoreCase(params.getName(), paging)
                     .stream()
                     .filter(Objects::nonNull)
                     .map(flixMapper::daoToDto)

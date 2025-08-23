@@ -10,7 +10,7 @@ import java.util.List;
 public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
 
     @EntityGraph(attributePaths = {"cast", "tags", "poster"})
-    List<FlixEntity> findByNameContainingIgnoreCase(String name, Pageable paging);
+    List<FlixEntity> findDistinctByNameContainingIgnoreCase(String name, Pageable paging);
 
     Collection<FlixEntity> findByNameContainingAndYear(String name, int year);
 
