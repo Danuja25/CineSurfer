@@ -1,5 +1,6 @@
 package org.danuja25.cinesurfer.dataaccess.model.castMember;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -7,4 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 public interface CastMemberRepository extends JpaRepository<CastMemberEntity, Long> {
 
     CastMemberEntity findByImdbId(String imdbId);
+
+    @EntityGraph(value = "castMember.withFlixes", type = EntityGraph.EntityGraphType.LOAD)
+    CastMemberEntity findDetailedByImdbId(String imdbId);
 }

@@ -7,8 +7,25 @@ import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.hibernate.annotations.LazyToOne;
 import org.hibernate.annotations.LazyToOneOption;
 
+import jakarta.persistence.NamedAttributeNode;
+import jakarta.persistence.NamedEntityGraph;
+import jakarta.persistence.NamedSubgraph;
+
 import java.util.Set;
 
+@NamedEntityGraph(
+        name = "castMember.withFlixes",
+        attributeNodes = {
+                @NamedAttributeNode("photo"),
+                @NamedAttributeNode(value = "flixSet", subgraph = "flixWithPosterAndCast")
+        },
+        subgraphs = {
+                @NamedSubgraph(name = "flixWithPosterAndCast", attributeNodes = {
+                        @NamedAttributeNode("poster"),
+                        @NamedAttributeNode("cast")
+                })
+        }
+)
 @Entity
 @Table(name = "cast_member")
 public class CastMemberEntity {
