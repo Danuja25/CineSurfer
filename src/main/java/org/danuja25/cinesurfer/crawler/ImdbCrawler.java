@@ -4,8 +4,10 @@ import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberRepository;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
 import org.danuja25.cinesurfer.dataaccess.model.tag.TagRepository;
+import org.danuja25.cinesurfer.datatransfer.CastMember;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.ImdbSearchResult;
+import org.danuja25.cinesurfer.handler.CastHandler;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -34,12 +36,12 @@ public class ImdbCrawler {
     private static final String FLIX_PAGE = "https://www.imdb.com/title/";
     public static final int TIMEOUT_SECONDS = 30;
     @Autowired
-    private final CastMemberRepository castMemberRepository;
+    private final CastHandler castHandler;
     @Autowired
     private final TagRepository tagRepository;
 
-    public ImdbCrawler(CastMemberRepository castMemberRepository, TagRepository tagRepository) {
-        this.castMemberRepository = castMemberRepository;
+    public ImdbCrawler(CastHandler castHandler, TagRepository tagRepository) {
+        this.castHandler = castHandler;
         this.tagRepository = tagRepository;
     }
 
@@ -267,18 +269,16 @@ public class ImdbCrawler {
         if (isNull(flix.getCast()) || flix.getCast().isEmpty()) {
             try {
                 Document doc = Jsoup.connect(FLIX_PAGE + flix.getImdbId()).get();
-                Set<CastMemberEntity> cast = new HashSet<>();
+                Set<CastMember> cast = new HashSet<>();
                 for (Element actorLink : doc.select("a[data-testid=title-cast-item__actor]")) {
                     String name = actorLink.text();
                     String castId = extractCastId(actorLink.attr("href"));
-                    CastMemberEntity entity = castMemberRepository.findByImdbId(castId);
-                    if (entity == null) {
-                        entity = new CastMemberEntity();
-                        entity.setName(name);
-                        entity.setImdbId(castId);
-                        castMemberRepository.save(entity);
+                    CastMember member = castHandler.getCastMember(castId);
+                    if (member == null) {
+                        member = new CastMember(name, castId, null, null);
+                        castHandler.save(member);
                     }
-                    cast.add(entity);
+                    cast.add(member);
                 }
                 System.out.println("Cast set for " + flix.getName());
                 flix.setCast(cast);
@@ -307,27 +307,27 @@ public class ImdbCrawler {
     }
 
     public void fillCastDetails(WebDriver driver, Flix movie) {
-        Set<CastMemberEntity> cast = new HashSet<>();
-        driver.get(FLIX_PAGE.concat(movie.getImdbId()));
-        Wait<WebDriver> wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-        wait.until(d -> d.findElements(By.className("lister-item-header")));
-        try {
-            String title = driver.findElements(By.cssSelector("[data-testid='hero__pageTitle']"))
-                                 .get(0)
-                                 .getText();
-            movie.setTitle(title);
-            driver.findElements(By.cssSelector("[data-testid='title-cast-item__actor']"))
-                  .forEach(webElement -> {
-                      CastMemberEntity castMemberEntity = new CastMemberEntity();
-                      castMemberEntity.setName(webElement.getText());
-                      castMemberEntity.setImdbId(extractCastId(webElement.getAttribute("href")));
-                      cast.add(castMemberEntity);
-                      castMemberRepository.save(castMemberEntity);
-                  });
-            movie.setCast(cast);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+//        Set<CastMemberEntity> cast = new HashSet<>();
+//        driver.get(FLIX_PAGE.concat(movie.getImdbId()));
+//        Wait<WebDriver> wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+//        wait.until(d -> d.findElements(By.className("lister-item-header")));
+//        try {
+//            String title = driver.findElements(By.cssSelector("[data-testid='hero__pageTitle']"))
+//                                 .get(0)
+//                                 .getText();
+//            movie.setTitle(title);
+//            driver.findElements(By.cssSelector("[data-testid='title-cast-item__actor']"))
+//                  .forEach(webElement -> {
+//                      CastMember castMemberEntity = new CastMember();
+//                      castMemberEntity.setName(webElement.getText());
+//                      castMemberEntity.setImdbId(extractCastId(webElement.getAttribute("href")));
+//                      cast.add(castMemberEntity);
+//                      castHandler.save(castMemberEntity);
+//                  });
+//            movie.setCast(cast);
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//        }
     }
 
     public void fillTagDetails(WebDriver driver, Flix movie) {

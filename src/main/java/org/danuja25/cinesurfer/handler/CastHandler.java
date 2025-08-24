@@ -33,4 +33,9 @@ public class CastHandler {
     public List<Flix> getFlixesForCast(String castImdbId) {
         return null;
     }
+
+
+    public void save(CastMember entity) {
+        castMemberRepository.save(castMapper.dtoToDao(entity));
+    }
 }

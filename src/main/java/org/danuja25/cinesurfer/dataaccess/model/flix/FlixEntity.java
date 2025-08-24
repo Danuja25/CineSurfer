@@ -18,8 +18,6 @@ import java.util.Set;
 @NamedEntityGraph(
         name = "searchWithoutPhoto",
         attributeNodes = {
-                @NamedAttributeNode("cast"),
-                @NamedAttributeNode("tags"),
                 @NamedAttributeNode("poster")
         }
 )
