@@ -86,7 +86,7 @@ public class FlixService {
         List<Flix> flixes = flixHandler.getAllFlixes();
         flixes.stream()
               .filter(flix -> nonNull(flix.getImdbId()) && !flix.getImdbId().isBlank())
-                .filter(flix -> isNull(flix.getCast()) || isNull(flix.getTags()))
+                .filter(flix -> flix.getCast().isEmpty() || flix.getTags().isEmpty())
               .forEach(imdbCrawler::fillCastAndTags);
         flixHandler.saveAll(flixes);
     }

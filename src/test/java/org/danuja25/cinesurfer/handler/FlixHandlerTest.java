@@ -7,9 +7,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
 import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -33,13 +35,13 @@ class FlixHandlerTest {
     @Test
     void getFlixesAdjustsPageNumber() {
         FlixSearchParams params = new FlixSearchParams("test", null, 0, null, null, null, null, false, 1, 10, "name", "asc");
-        when(flixRepository.findDistinctByNameContainingIgnoreCase(anyString(), any(Pageable.class)))
-                .thenReturn(Collections.emptyList());
+        when(flixRepository.pageIdsByName(anyString(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
 
         flixHandler.getFlixes(params);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(flixRepository).findDistinctByNameContainingIgnoreCase(anyString(), captor.capture());
+        verify(flixRepository).pageIdsByName(anyString(), captor.capture());
         assertEquals(0, captor.getValue().getPageNumber());
     }
 }

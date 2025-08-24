@@ -18,6 +18,7 @@ public class Flix {
     private Set<CastMemberEntity> cast;
     private Set<Tag> tags;
     private Poster poster;
+    private int rating;
     private BigDecimal size;
     private String disk;
     private String path;
@@ -37,7 +38,7 @@ public class Flix {
         this.size = size;
     }
 
-    public Flix(String name, int year, String imdbId, String title, Set<CastMemberEntity> cast, Set<Tag> tags, BigDecimal size, String disk, String path) {
+    public Flix(String name, int year, String imdbId, String title, Set<CastMemberEntity> cast, Set<Tag> tags, int rating, BigDecimal size, String disk, String path) {
         this();
         this.name = name;
         this.year = year;
@@ -45,13 +46,14 @@ public class Flix {
         this.title = title;
         this.cast = cast;
         this.tags = tags;
+        this.rating = rating;
         this.size = size;
         this.disk = disk;
         this.path = path;
     }
 
-    public Flix(String name, int year, String imdbId, String title, Set<CastMemberEntity> cast, Set<Tag> tags, Poster poster, BigDecimal size, String disk, String path) {
-        this(name, year, imdbId, title, cast, tags, size, disk, path);
+    public Flix(String name, int year, String imdbId, String title, Set<CastMemberEntity> cast, Set<Tag> tags, Poster poster, BigDecimal size, String disk, String path, int rating) {
+        this(name, year, imdbId, title, cast, tags, rating, size, disk, path);
         this.poster = poster;
     }
 
@@ -119,6 +121,10 @@ public class Flix {
         this.tags = tags;
     }
 
+    public int getRating() {
+        return rating;
+    }
+
     public Poster getPoster() {
         return poster;
     }
@@ -157,5 +163,9 @@ public class Flix {
 
     public void setDeleted(boolean deleted) {
         isDeleted = deleted;
+    }
+
+    public void setRating(int rating) {
+        this.rating = rating;
     }
 }

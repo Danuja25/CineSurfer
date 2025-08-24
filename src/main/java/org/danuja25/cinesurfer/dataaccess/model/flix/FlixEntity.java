@@ -21,6 +21,7 @@ public class FlixEntity implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
+    @Column(length = 255)
     private String name;
     @Enumerated(EnumType.STRING)
     private FlixType type;

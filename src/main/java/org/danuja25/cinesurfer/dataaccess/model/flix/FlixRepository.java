@@ -1,13 +1,28 @@
 package org.danuja25.cinesurfer.dataaccess.model.flix;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
 
 public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
+
+    // Step 1: DB-side paging over IDs only
+    @Query("""
+         select f.id
+         from FlixEntity f
+         where lower(f.name) like lower(concat('%', :name, '%'))
+         """)
+    Page<Long> pageIdsByName(@Param("name") String name, Pageable pageable);
+
+    // Step 2: fetch the graph for those IDs (no paging here)
+    @EntityGraph(attributePaths = {"cast", "tags", "poster"})
+    List<FlixEntity> findByIdIn(Collection<Long> ids);
 
     @EntityGraph(attributePaths = {"cast", "tags", "poster"})
     List<FlixEntity> findDistinctByNameContainingIgnoreCase(String name, Pageable paging);
@@ -17,9 +32,15 @@ public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
     @EntityGraph(attributePaths = {"cast", "tags", "poster"})
     FlixEntity findByName(String name);
 
-    @Override
-    @EntityGraph(attributePaths = {"cast", "tags", "poster"})
-    List<FlixEntity> findAll();
+    @Query("""
+         select f.id
+         from FlixEntity f
+         """)
+    List<FlixEntity> findAllWithPaging(Pageable pageable);
+
+//    @Override
+//    @EntityGraph(attributePaths = {"cast", "tags", "poster"})
+//    List<FlixEntity> findAll();
 
     @EntityGraph(attributePaths = {"cast", "tags", "poster"})
     List<FlixEntity> findByImdbIdIsNull();

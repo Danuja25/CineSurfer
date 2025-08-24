@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
 
+import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 
 @Service
@@ -263,41 +264,45 @@ public class ImdbCrawler {
         }
 
         // --- Cast members ---
-        try {
-            Document doc = Jsoup.connect(FLIX_PAGE + flix.getImdbId()).get();
-            Set<CastMemberEntity> cast = new HashSet<>();
-            for (Element actorLink : doc.select("a[data-testid=title-cast-item__actor]")) {
-                String name = actorLink.text();
-                String castId = extractCastId(actorLink.attr("href"));
-                CastMemberEntity entity = castMemberRepository.findByImdbId(castId);
-                if (entity == null) {
-                    entity = new CastMemberEntity();
-                    entity.setName(name);
-                    entity.setImdbId(castId);
-                    castMemberRepository.save(entity);
+        if (isNull(flix.getCast()) || flix.getCast().isEmpty()) {
+            try {
+                Document doc = Jsoup.connect(FLIX_PAGE + flix.getImdbId()).get();
+                Set<CastMemberEntity> cast = new HashSet<>();
+                for (Element actorLink : doc.select("a[data-testid=title-cast-item__actor]")) {
+                    String name = actorLink.text();
+                    String castId = extractCastId(actorLink.attr("href"));
+                    CastMemberEntity entity = castMemberRepository.findByImdbId(castId);
+                    if (entity == null) {
+                        entity = new CastMemberEntity();
+                        entity.setName(name);
+                        entity.setImdbId(castId);
+                        castMemberRepository.save(entity);
+                    }
+                    cast.add(entity);
                 }
-                cast.add(entity);
+                System.out.println("Cast set for " + flix.getName());
+                flix.setCast(cast);
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-            System.out.println("Cast set for " + flix.getName());
-            flix.setCast(cast);
-        } catch (Exception e) {
-            e.printStackTrace();
         }
 
         // --- Tags ---
-        try {
-            Document tagDoc = Jsoup.connect(FLIX_PAGE + flix.getImdbId() + "/keywords/").get();
-            Set<Tag> tags = new HashSet<>();
-            for (Element tagElement : tagDoc.select("a.ipc-metadata-list-summary-item__t")) {
-                Tag tag = new Tag();
-                tag.setName(tagElement.text());
-                tag.setImdbCode(extractTagCode(tagElement.attr("href")));
-                tagRepository.save(tag);
-                tags.add(tag);
+        if (isNull(flix.getTags()) || flix.getTags().isEmpty()) {
+            try {
+                Document tagDoc = Jsoup.connect(FLIX_PAGE + flix.getImdbId() + "/keywords/").get();
+                Set<Tag> tags = new HashSet<>();
+                for (Element tagElement : tagDoc.select("a.ipc-metadata-list-summary-item__t")) {
+                    Tag tag = new Tag();
+                    tag.setName(tagElement.text());
+                    tag.setImdbCode(extractTagCode(tagElement.attr("href")));
+                    tagRepository.save(tag);
+                    tags.add(tag);
+                }
+                flix.setTags(tags);
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-            flix.setTags(tags);
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 
@@ -363,7 +368,7 @@ public class ImdbCrawler {
     }
 
     private static String extractCastId(final String link) {
-        String filteredLink = link.replace("https://www.imdb.com/name/", "");
+        String filteredLink = link.replace("/name/", "");
         return filteredLink.substring(0, filteredLink.indexOf('/'));
     }
 

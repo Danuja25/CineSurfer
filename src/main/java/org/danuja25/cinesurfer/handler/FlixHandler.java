@@ -8,6 +8,7 @@ import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.danuja25.cinesurfer.mapper.FlixMapper;
 import org.mapstruct.factory.Mappers;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -51,17 +52,25 @@ public class FlixHandler {
     }
 
     public List<Flix> getFlixes(FlixSearchParams params) {
-        int page = Math.max(0, params.getPageNo() - 1);
-        Pageable paging = PageRequest.of(page, params.getPageSize(), getSortOrder(params));
+        var page = Math.max(0, params.getPageNo() - 1);
+        var paging = PageRequest.of(page, params.getPageSize(), getSortOrder(params));
+        var idPage = flixRepository.pageIdsByName(params.getName(), paging);
+        if (idPage.isEmpty()) return List.of();
+
         if(nonNull(params.getName()) && !params.getName().isBlank()){
             return flixRepository
-                    .findDistinctByNameContainingIgnoreCase(params.getName(), paging)
+                    .findByIdIn(idPage.getContent())
                     .stream()
                     .filter(Objects::nonNull)
                     .map(flixMapper::daoToDto)
                     .toList();
         }
-        return List.of();
+        return flixRepository
+                .findAllWithPaging(paging)
+                .stream()
+                .filter(Objects::nonNull)
+                .map(flixMapper::daoToDto)
+                .toList();
     }
 
     public void addFlix(Flix flix) {

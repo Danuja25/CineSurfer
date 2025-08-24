@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.util.List;
 
+import static java.util.Objects.isNull;
+
 @Service
 public class PosterCrawler {
 
@@ -27,6 +29,7 @@ public class PosterCrawler {
     public void downloadPosters(List<FlixEntity> flixes) {
         flixes.stream()
                 .filter(f -> f.getImdbId() != null && !f.getImdbId().isBlank())
+                .filter(f -> isNull(f.getPoster()))
                 .forEach(this::downloadPoster);
     }
 
