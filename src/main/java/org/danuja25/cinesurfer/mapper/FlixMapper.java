@@ -7,7 +7,8 @@ import org.mapstruct.Mapper;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.ReportingPolicy;
 
-@Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE, uses = PosterMapper.class)
+@Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE,
+        uses = {PosterMapper.class, CastMapper.class})
 public interface FlixMapper extends BaseMapper<FlixEntity, Flix> {
 
     @AfterMapping
