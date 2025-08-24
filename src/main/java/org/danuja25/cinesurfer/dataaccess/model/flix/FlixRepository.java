@@ -21,28 +21,29 @@ public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
     Page<Long> pageIdsByName(@Param("name") String name, Pageable pageable);
 
     // Step 2: fetch the graph for those IDs (no paging here)
-    @EntityGraph(attributePaths = {"cast", "tags", "poster"})
+    @EntityGraph(value = "searchWithoutPhoto", type = EntityGraph.EntityGraphType.FETCH)
     List<FlixEntity> findByIdIn(Collection<Long> ids);
 
-    @EntityGraph(attributePaths = {"cast", "tags", "poster"})
+    @EntityGraph(value = "searchWithoutPhoto", type = EntityGraph.EntityGraphType.FETCH)
     List<FlixEntity> findDistinctByNameContainingIgnoreCase(String name, Pageable paging);
 
     Collection<FlixEntity> findByNameContainingAndYear(String name, int year);
 
-    @EntityGraph(attributePaths = {"cast", "tags", "poster"})
+    @EntityGraph(value = "searchWithoutPhoto", type = EntityGraph.EntityGraphType.FETCH)
     FlixEntity findByName(String name);
 
     @Query("""
          select f.id
          from FlixEntity f
          """)
+    @EntityGraph(value = "searchWithoutPhoto", type = EntityGraph.EntityGraphType.FETCH)
     List<FlixEntity> findAllWithPaging(Pageable pageable);
 
 //    @Override
 //    @EntityGraph(attributePaths = {"cast", "tags", "poster"})
 //    List<FlixEntity> findAll();
 
-    @EntityGraph(attributePaths = {"cast", "tags", "poster"})
+    @EntityGraph(value = "searchWithoutPhoto", type = EntityGraph.EntityGraphType.FETCH)
     List<FlixEntity> findByImdbIdIsNull();
 
     // Add a new method to find all flixes by all fields in the FlixEntity class
