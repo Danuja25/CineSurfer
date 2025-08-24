@@ -1,6 +1,5 @@
 package org.danuja25.cinesurfer.datatransfer;
 
-import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
 
 import java.math.BigDecimal;
@@ -15,7 +14,7 @@ public class Flix {
     private int year;
     private String imdbId;
     private String title;
-    private Set<CastMemberEntity> cast;
+    private Set<CastMember> cast;
     private Set<Tag> tags;
     private Poster poster;
     private int rating;
@@ -38,7 +37,7 @@ public class Flix {
         this.size = size;
     }
 
-    public Flix(String name, int year, String imdbId, String title, Set<CastMemberEntity> cast, Set<Tag> tags, int rating, BigDecimal size, String disk, String path) {
+    public Flix(String name, int year, String imdbId, String title, Set<CastMember> cast, Set<Tag> tags, int rating, BigDecimal size, String disk, String path) {
         this();
         this.name = name;
         this.year = year;
@@ -52,7 +51,7 @@ public class Flix {
         this.path = path;
     }
 
-    public Flix(String name, int year, String imdbId, String title, Set<CastMemberEntity> cast, Set<Tag> tags, Poster poster, BigDecimal size, String disk, String path, int rating) {
+    public Flix(String name, int year, String imdbId, String title, Set<CastMember> cast, Set<Tag> tags, Poster poster, BigDecimal size, String disk, String path, int rating) {
         this(name, year, imdbId, title, cast, tags, rating, size, disk, path);
         this.poster = poster;
     }
@@ -105,11 +104,11 @@ public class Flix {
         this.title = title;
     }
 
-    public Set<CastMemberEntity> getCast() {
+    public Set<CastMember> getCast() {
         return cast;
     }
 
-    public void setCast(Set<CastMemberEntity> cast) {
+    public void setCast(Set<CastMember> cast) {
         this.cast = cast;
     }
 
