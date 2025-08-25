@@ -7,10 +7,6 @@ import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.hibernate.annotations.LazyToOne;
 import org.hibernate.annotations.LazyToOneOption;
 
-import jakarta.persistence.NamedAttributeNode;
-import jakarta.persistence.NamedEntityGraph;
-import jakarta.persistence.NamedSubgraph;
-
 import java.util.Set;
 
 @NamedEntityGraph(
@@ -34,8 +30,9 @@ public class CastMemberEntity {
     @Column(unique = true)
     private String imdbId;
 
-    @OneToOne(mappedBy = "member", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @LazyToOne(LazyToOneOption.NO_PROXY)
+    @JoinColumn(name = "photo_id")
     private CastPhotoEntity photo;
 
     @ManyToMany(cascade = {
