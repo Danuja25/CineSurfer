@@ -275,7 +275,7 @@ public class ImdbCrawler {
                     String castId = extractCastId(actorLink.attr("href"));
                     CastMember member = castHandler.getCastMember(castId);
                     if (member == null) {
-                        member = new CastMember(name, castId, null, null);
+                        member = new CastMember(name, castId, null, null, false);
                         castHandler.save(member);
                     }
                     cast.add(member);
