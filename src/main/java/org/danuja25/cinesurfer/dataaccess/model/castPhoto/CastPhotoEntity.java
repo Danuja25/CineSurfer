@@ -2,6 +2,8 @@ package org.danuja25.cinesurfer.dataaccess.model.castPhoto;
 
 import jakarta.persistence.*;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
+import org.danuja25.cinesurfer.datatransfer.CastMember;
 
 @Entity
 @Table(name = "cast_photo")
@@ -14,7 +16,8 @@ public class CastPhotoEntity {
     @Column(name = "image", nullable = false, columnDefinition = "LONGBLOB")
     private byte[] image;
 
-    @OneToOne(mappedBy = "photo", fetch = FetchType.LAZY)
+    @OneToOne
+    @JoinColumn(name = "cast_member_imdbId", nullable = false, unique = true)
     private CastMemberEntity member;
 
     public CastPhotoEntity() {
