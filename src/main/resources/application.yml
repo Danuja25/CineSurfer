@@ -1,0 +1,22 @@
+server:
+  port: 8080
+
+spring:
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: llama3.1:8b
+          temperature: 0.2
+          max-tokens: 2048
+
+app:
+  cors:
+    allowed-origins: "http://localhost:3000,http://localhost:5173"
+
+external:
+  brave:
+    apiKey: ${BRAVE_API_KEY:}
+  tmdb:
+    apiKey: ${TMDB_API_KEY:}
