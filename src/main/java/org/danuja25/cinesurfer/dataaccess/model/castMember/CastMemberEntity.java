@@ -4,8 +4,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.danuja25.cinesurfer.dataaccess.model.castPhoto.CastPhotoEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
-import org.hibernate.annotations.LazyToOne;
-import org.hibernate.annotations.LazyToOneOption;
 
 import jakarta.persistence.NamedAttributeNode;
 import jakarta.persistence.NamedEntityGraph;
@@ -35,7 +33,6 @@ public class CastMemberEntity {
     private String imdbId;
 
     @OneToOne(mappedBy = "member", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @LazyToOne(LazyToOneOption.NO_PROXY)
     private CastPhotoEntity photo;
 
     @ManyToMany(cascade = {
