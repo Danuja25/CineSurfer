@@ -6,7 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 
 @Data
-public class ChatRequest {
+class ChatRequest {
   @NotBlank String message;
   List<String> movieTitles;
   List<String> personNames;
@@ -14,14 +14,14 @@ public class ChatRequest {
 
 @Data
 @AllArgsConstructor
-public class SourceLink {
+class SourceLink {
   String title;
   String url;
 }
 
 @Data
 @AllArgsConstructor
-public class ChatResponse {
+class ChatResponse {
   String answer;
   List<SourceLink> sources;
 }

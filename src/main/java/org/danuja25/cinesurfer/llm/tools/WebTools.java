@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import lombok.RequiredArgsConstructor;
-import org.springframework.ai.tool.annotation.Parameter;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.ai.tool.annotation.Tool;
 import net.dankito.readability4j.Readability4J;
 
@@ -25,7 +25,7 @@ public class WebTools {
 
   @Tool(description = "Search the web for latest updates about movies or cast. Returns up to 5 results.")
   public SearchResult webSearch(
-      @Parameter(description = "Query like 'Dune Part Two cast news'") String query) {
+      @ToolParam(description = "Query like 'Dune Part Two cast news'") String query) {
 
     if (braveKey == null || braveKey.isBlank()) {
       return new SearchResult(List.of());
@@ -57,7 +57,7 @@ public class WebTools {
 
   @Tool(description = "Download a URL and extract clean article text for summarization.")
   public String fetchAndExtract(
-      @Parameter(description = "Article URL") String url) {
+      @ToolParam(description = "Article URL") String url) {
 
     String html = http.build().get().uri(url)
       .retrieve()

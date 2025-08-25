@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import lombok.RequiredArgsConstructor;
-import org.springframework.ai.tool.annotation.Parameter;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.ai.tool.annotation.Tool;
 
 @Component
@@ -22,7 +22,7 @@ public class MovieDatasources {
 
   @Tool(description = "Lookup a movie by title using TMDb; returns basic metadata.")
   public TmdbMovie tmdbMovieByTitle(
-      @Parameter(description="Movie title (fuzzy ok), e.g., 'Mad Max Fury Road'") String title) {
+      @ToolParam(description="Movie title (fuzzy ok), e.g., 'Mad Max Fury Road'") String title) {
 
     if (tmdbKey == null || tmdbKey.isBlank()) return new TmdbMovie("","","","");
     Map<String,Object> res = http.build().get()
@@ -42,7 +42,7 @@ public class MovieDatasources {
   }
 
   @Tool(description = "Lookup a person (cast/crew) by name using TMDb; returns basic metadata.")
-  public TmdbPerson tmdbPersonByName(@Parameter(description="Person name") String name) {
+  public TmdbPerson tmdbPersonByName(@ToolParam(description="Person name") String name) {
     if (tmdbKey == null || tmdbKey.isBlank()) return new TmdbPerson("","","");
     Map<String,Object> res = http.build().get()
       .uri(uri -> uri

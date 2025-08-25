@@ -14,7 +14,6 @@ import org.springframework.http.MediaType;
 
 @RestController
 @RequestMapping("/api/chat")
-@RequiredArgsConstructor
 @Validated
 public class ChatController {
 
@@ -28,6 +27,10 @@ public class ChatController {
     - ALWAYS return a short, well-structured summary followed by a bullet list of sources (title + URL).
     - If nothing new is found, say so explicitly.
   """;
+
+  public ChatController(ChatClient.Builder builder) {
+    this.chatClient = builder.build();
+  }
 
   @PostMapping
   public Mono<ChatResponse> chat(@Valid @RequestBody ChatRequest req) {
@@ -66,6 +69,6 @@ public class ChatController {
 
   @GetMapping(path="/stream", produces=MediaType.TEXT_EVENT_STREAM_VALUE)
   public Flux<String> stream(@RequestParam String message) {
-    return chatClient.prompt().system(SYSTEM_PROMPT).user(message).stream();
+    return chatClient.prompt().system(SYSTEM_PROMPT).user(message).stream().content();
   }
 }

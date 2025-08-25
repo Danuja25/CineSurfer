@@ -17,12 +17,11 @@ import java.util.Set;
         name = "castMember.withFlixes",
         attributeNodes = {
                 @NamedAttributeNode("photo"),
-                @NamedAttributeNode(value = "flixSet", subgraph = "flixWithPosterAndCast")
+                @NamedAttributeNode(value = "flixSet", subgraph = "flixWithPoster")
         },
         subgraphs = {
-                @NamedSubgraph(name = "flixWithPosterAndCast", attributeNodes = {
-                        @NamedAttributeNode("poster"),
-                        @NamedAttributeNode("cast")
+                @NamedSubgraph(name = "flixWithPoster", attributeNodes = {
+                        @NamedAttributeNode("poster")
                 })
         }
 )
