@@ -20,4 +20,16 @@ public class CastService {
     public List<CastMemberEntity> getAllCastMemberEntities() {
         return castHandler.getAllCastMemberEntities();
     }
+
+    public List<CastMember> getFavouriteCastMembers() {
+        return castHandler.getFavouriteCastMembers();
+    }
+
+    public void markFavourite(String imdbId) {
+        castHandler.updateFavourite(imdbId, true);
+    }
+
+    public void unmarkFavourite(String imdbId) {
+        castHandler.updateFavourite(imdbId, false);
+    }
 }

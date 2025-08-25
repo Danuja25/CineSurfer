@@ -4,6 +4,8 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Transactional
 public interface CastMemberRepository extends JpaRepository<CastMemberEntity, Long> {
 
@@ -11,4 +13,6 @@ public interface CastMemberRepository extends JpaRepository<CastMemberEntity, Lo
 
     @EntityGraph(value = "castMember.withFlixes", type = EntityGraph.EntityGraphType.FETCH)
     CastMemberEntity findDetailedByImdbId(String imdbId);
+
+    List<CastMemberEntity> findByFavouriteTrue();
 }
