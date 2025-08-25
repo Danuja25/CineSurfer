@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.danuja25.cinesurfer.dataaccess.model.castPhoto.CastPhotoEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
+import org.hibernate.annotations.LazyToOne;
+import org.hibernate.annotations.LazyToOneOption;
 
 import java.util.Set;
 
@@ -29,6 +31,7 @@ public class CastMemberEntity {
     private String imdbId;
 
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @LazyToOne(LazyToOneOption.NO_PROXY)
     @JoinColumn(name = "photo_id")
     private CastPhotoEntity photo;
 
