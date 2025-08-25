@@ -48,13 +48,27 @@ public class CastHandler {
         Set<Flix> flixSet = entity.getFlixSet().stream()
                 .map(flixMapper::daoToDto)
                 .collect(Collectors.toSet());
-        return new CastMember(entity.getName(), entity.getImdbId(), photo, flixSet);
+        return new CastMember(entity.getName(), entity.getImdbId(), photo, flixSet, entity.isFavourite());
     }
 
     public List<Flix> getFlixesForCast(String castImdbId) {
         return null;
     }
 
+    public List<CastMember> getFavouriteCastMembers() {
+        return castMemberRepository.findByFavouriteTrue()
+                .stream()
+                .map(castMapper::daoToDto)
+                .collect(Collectors.toList());
+    }
+
+    public void updateFavourite(String imdbId, boolean favourite) {
+        CastMemberEntity entity = castMemberRepository.findByImdbId(imdbId);
+        if (entity != null) {
+            entity.setFavourite(favourite);
+            castMemberRepository.save(entity);
+        }
+    }
 
     public void save(CastMember entity) {
         castMemberRepository.save(castMapper.dtoToDao(entity));

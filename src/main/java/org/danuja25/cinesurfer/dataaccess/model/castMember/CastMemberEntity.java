@@ -28,6 +28,9 @@ public class CastMemberEntity {
     @Column(unique = true)
     private String imdbId;
 
+    @Column(name = "favourite")
+    private boolean favourite;
+
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "photo_id")
     private CastPhotoEntity photo;
@@ -60,6 +63,14 @@ public class CastMemberEntity {
 
     public void setImdbId(String imdbId) {
         this.imdbId = imdbId;
+    }
+
+    public boolean isFavourite() {
+        return favourite;
+    }
+
+    public void setFavourite(boolean favourite) {
+        this.favourite = favourite;
     }
 
     public CastPhotoEntity getPhoto() {
