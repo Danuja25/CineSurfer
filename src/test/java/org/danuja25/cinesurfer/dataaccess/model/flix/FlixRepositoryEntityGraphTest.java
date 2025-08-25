@@ -4,11 +4,13 @@ import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.castPhoto.CastPhotoEntity;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
 import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
+import org.danuja25.cinesurfer.service.MapperService;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.boot.test.mock.mockito.MockBean;
 
 import java.util.List;
 
@@ -22,6 +24,9 @@ class FlixRepositoryEntityGraphTest {
 
     @Autowired
     private TestEntityManager entityManager;
+
+    @MockBean
+    private MapperService mapperService; // Just to address the mapper in application class
 
     @Test
     void searchDoesNotLoadCastPhotos() {
