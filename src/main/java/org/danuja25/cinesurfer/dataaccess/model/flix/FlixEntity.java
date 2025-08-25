@@ -33,7 +33,6 @@ public class FlixEntity implements Serializable {
     private String name;
     @Enumerated(EnumType.STRING)
     private FlixType type;
-    @Column(name = "release_year")
     private int year;
     private String imdbId;
     private String title;
