@@ -14,5 +14,6 @@ public interface CastMemberRepository extends JpaRepository<CastMemberEntity, Lo
     @EntityGraph(value = "castMember.withFlixes", type = EntityGraph.EntityGraphType.FETCH)
     CastMemberEntity findDetailedByImdbId(String imdbId);
 
+    @EntityGraph(attributePaths = "photo")
     List<CastMemberEntity> findByFavouriteTrue();
 }
