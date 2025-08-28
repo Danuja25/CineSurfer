@@ -33,7 +33,7 @@ public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
     FlixEntity findByName(String name);
 
     @Query("""
-         select f.id
+         select f
          from FlixEntity f
          """)
     @EntityGraph(value = "searchWithoutPhoto", type = EntityGraph.EntityGraphType.FETCH)
