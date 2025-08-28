@@ -17,6 +17,7 @@ public class Tag {
     @Column(unique = true)
     private String name;
     private String imdbCode;
+    private boolean favourite;
     @ManyToMany(mappedBy = "tags")
     @JsonIgnore
     private Set<FlixEntity> flixSet;
@@ -35,6 +36,14 @@ public class Tag {
 
     public void setImdbCode(String imdbCode) {
         this.imdbCode = imdbCode;
+    }
+
+    public boolean isFavourite() {
+        return favourite;
+    }
+
+    public void setFavourite(boolean favourite) {
+        this.favourite = favourite;
     }
 
     public Set<FlixEntity> getFlixSet() {
