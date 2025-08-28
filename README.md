@@ -25,3 +25,12 @@ Response:
   "answer": "…summary…",
   "sources": [{"title":"Variety: ...","url":"https://..."}, ...]
 }
+
+### Tag-based Recommendations
+
+Place a GloVe embedding file at `src/main/resources/embeddings/glove.6B.100d.txt`. Update `application.properties` with `embeddings.glove.filename` to use a different path.
+
+Example:
+```
+GET /api/recommendations/42/similar?limit=5&minScore=0.3&sym=true
+```
