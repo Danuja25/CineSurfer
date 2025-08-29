@@ -1,5 +1,6 @@
 package org.danuja25.cinesurfer.handler;
 
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,5 +44,15 @@ class FlixHandlerTest {
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
         verify(flixRepository).pageIdsByName(anyString(), captor.capture());
         assertEquals(0, captor.getValue().getPageNumber());
+    }
+    @Test
+    void getFlixesWithoutPosterAndCastReturnsList() {
+        FlixEntity entity = new FlixEntity();
+        when(flixRepository.findByPosterIsNullAndCastIsEmpty()).thenReturn(List.of(entity));
+
+        var result = flixHandler.getFlixesWithoutPosterAndCast();
+
+        assertEquals(1, result.size());
+        verify(flixRepository).findByPosterIsNullAndCastIsEmpty();
     }
 }

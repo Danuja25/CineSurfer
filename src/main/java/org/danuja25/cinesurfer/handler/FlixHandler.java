@@ -51,6 +51,14 @@ public class FlixHandler {
         return flixRepository.findByImdbIdIsNull().stream().filter(Objects::nonNull).map(flixMapper::daoToDto).toList();
     }
 
+    public List<Flix> getFlixesWithoutPosterAndCast() {
+        return flixRepository.findByPosterIsNullAndCastIsEmpty()
+                             .stream()
+                             .filter(Objects::nonNull)
+                             .map(flixMapper::daoToDto)
+                             .toList();
+    }
+
     public List<Flix> getFlixes(FlixSearchParams params) {
         var page = Math.max(0, params.getPageNo() - 1);
         var paging = PageRequest.of(page, params.getPageSize(), getSortOrder(params));
