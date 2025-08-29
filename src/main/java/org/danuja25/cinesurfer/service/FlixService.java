@@ -44,6 +44,10 @@ public class FlixService {
         return flixHandler.getAllFlixEntities();
     }
 
+    public List<Flix> getAllFlixesWithoutPosterAndCast() {
+        return flixHandler.getAllFlixesWithoutPosterAndCast();
+    }
+
     public List<Flix> getFlixesForCast(final String castImdbId) {
         return castHandler.getFlixesForCast(castImdbId);
     }

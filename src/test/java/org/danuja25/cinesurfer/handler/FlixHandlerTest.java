@@ -1,5 +1,6 @@
 package org.danuja25.cinesurfer.handler;
 
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,10 +11,10 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
-import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
@@ -43,5 +44,19 @@ class FlixHandlerTest {
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
         verify(flixRepository).pageIdsByName(anyString(), captor.capture());
         assertEquals(0, captor.getValue().getPageNumber());
+    }
+    @Test
+    void getAllFlixesWithoutPosterAndCastOmitsAssociations() {
+        FlixEntity entity = new FlixEntity();
+        entity.getCast().add(new org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity());
+        entity.setPoster(new org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity());
+        when(flixRepository.findAll()).thenReturn(List.of(entity));
+
+        var result = flixHandler.getAllFlixesWithoutPosterAndCast();
+
+        assertEquals(1, result.size());
+        assertEquals(0, result.get(0).getCast().size());
+        assertNull(result.get(0).getPoster());
+        verify(flixRepository).findAll();
     }
 }

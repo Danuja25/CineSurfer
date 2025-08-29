@@ -83,6 +83,25 @@ class FlixServiceTest {
     }
 
     @Test
+    void getAllFlixesWithoutPosterAndCastReturnsListOfFlixes() {
+        List<Flix> flixList = List.of(new Flix());
+        when(flixHandler.getAllFlixesWithoutPosterAndCast()).thenReturn(flixList);
+
+        List<Flix> result = flixService.getAllFlixesWithoutPosterAndCast();
+
+        assertEquals(flixList, result);
+    }
+
+    @Test
+    void getAllFlixesWithoutPosterAndCastReturnsEmptyListWhenNoFlixes() {
+        when(flixHandler.getAllFlixesWithoutPosterAndCast()).thenReturn(Collections.emptyList());
+
+        List<Flix> result = flixService.getAllFlixesWithoutPosterAndCast();
+
+        assertEquals(Collections.emptyList(), result);
+    }
+
+    @Test
     void getFlixesForCastReturnsListOfFlixes() {
         String castImdbId = "nm0000001";
         List<Flix> flixList = List.of(new Flix());
