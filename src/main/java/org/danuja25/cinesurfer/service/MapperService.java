@@ -5,6 +5,7 @@ import org.danuja25.cinesurfer.crawler.*;
 import org.danuja25.cinesurfer.dataaccess.model.SurferProps;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.handler.FlixHandler;
+import org.danuja25.cinesurfer.handler.RelevancyHandler;
 import org.openqa.selenium.WebDriver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,8 @@ public class MapperService {
     @Autowired
     private final FlixHandler flixHandler;
     @Autowired
+    private final RelevancyHandler relevancyHandler;
+    @Autowired
     private final YTSCrawler ytsCrawler;
     @Autowired
     private final PosterCrawler posterCrawler;
@@ -42,10 +45,11 @@ public class MapperService {
     @Autowired
     private CastService castService;
 
-    public MapperService(FileService fileService, FlixService flixService, FlixHandler flixHandler, YTSCrawler ytsCrawler, PosterCrawler posterCrawler, CastPhotoCrawler photoCrawler, SurferProps props) {
+    public MapperService(FileService fileService, FlixService flixService, FlixHandler flixHandler, RelevancyHandler relevancyHandler, YTSCrawler ytsCrawler, PosterCrawler posterCrawler, CastPhotoCrawler photoCrawler, SurferProps props) {
         this.fileService = fileService;
         this.flixService = flixService;
         this.flixHandler = flixHandler;
+        this.relevancyHandler = relevancyHandler;
         this.ytsCrawler = ytsCrawler;
         this.posterCrawler = posterCrawler;
         this.photoCrawler = photoCrawler;
@@ -142,5 +146,9 @@ public class MapperService {
             flixHandler.getFlixesWithoutImdbid();
         }
 
+    }
+
+    public void calculateRelevancies() {
+        relevancyHandler.calculateRelevancies();
     }
 }

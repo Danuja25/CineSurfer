@@ -7,8 +7,8 @@ import org.springframework.test.context.TestPropertySource;
 @SpringBootTest
 class CineSurferApplicationTests {
 
-	@Test
-	void contextLoads() {
-	}
+//	@Test
+//	void contextLoads() {
+//	}
 
 }

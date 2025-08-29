@@ -6,6 +6,7 @@ import org.danuja25.cinesurfer.relevancy.MovieRelevancyService;
 import org.danuja25.cinesurfer.nlp.GloveEmbeddingModel;
 import org.danuja25.cinesurfer.nlp.TagSimilarityService;
 import org.danuja25.cinesurfer.service.FlixService;
+import org.danuja25.cinesurfer.service.MapperService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,9 @@ public class RecommendationControllerTest {
 
     @MockBean
     private FlixService flixService;
+
+    @MockBean
+    private MapperService mapperService; // Just to address the mapper in application class
 
     private Flix target;
     private Flix high;

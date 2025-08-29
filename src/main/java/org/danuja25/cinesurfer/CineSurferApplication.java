@@ -37,5 +37,6 @@ public class CineSurferApplication implements CommandLineRunner {
 //		mapperService.downloadCastPhotos();
 //		mapperService.mapImdbIds();
 //		mapperService.mapCastAndTags();
+		mapperService.calculateRelevancies();
 	}
 }

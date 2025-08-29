@@ -38,6 +38,8 @@ public class CastMemberEntity {
     @LazyToOne(LazyToOneOption.NO_PROXY)
     private CastPhotoEntity photo;
 
+    private boolean favourite;
+
     @ManyToMany(cascade = {
             CascadeType.ALL
     }, fetch = FetchType.LAZY, mappedBy = "cast")
@@ -74,6 +76,14 @@ public class CastMemberEntity {
 
     public void setPhoto(CastPhotoEntity photo) {
         this.photo = photo;
+    }
+
+    public boolean isFavourite() {
+        return favourite;
+    }
+
+    public void setFavourite(boolean favourite) {
+        this.favourite = favourite;
     }
 
     public Set<FlixEntity> getFlixSet() {
