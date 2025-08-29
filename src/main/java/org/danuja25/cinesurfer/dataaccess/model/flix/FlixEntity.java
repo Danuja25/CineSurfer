@@ -3,6 +3,7 @@ package org.danuja25.cinesurfer.dataaccess.model.flix;
 import jakarta.persistence.*;
 import jakarta.persistence.NamedAttributeNode;
 import jakarta.persistence.NamedEntityGraph;
+import jakarta.persistence.NamedEntityGraphs;
 import jakarta.validation.constraints.Digits;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
@@ -15,12 +16,18 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 
-@NamedEntityGraph(
-        name = "searchWithoutPhoto",
-        attributeNodes = {
-                @NamedAttributeNode("poster")
-        }
-)
+@NamedEntityGraphs({
+        @NamedEntityGraph(
+                name = "searchWithoutPhoto",
+                attributeNodes = {
+                        @NamedAttributeNode("poster")
+                }
+        ),
+        // Graph for loading FlixEntity without poster or cast members
+        @NamedEntityGraph(
+                name = "flixWithoutPosterAndCast"
+        )
+})
 @Entity
 @Table(name = "flix", indexes = {
         @Index(name = "idx_flix_name", columnList = "name")
