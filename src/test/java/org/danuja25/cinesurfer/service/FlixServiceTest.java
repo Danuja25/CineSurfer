@@ -83,20 +83,20 @@ class FlixServiceTest {
     }
 
     @Test
-    void getFlixesWithoutPosterAndCastReturnsListOfFlixes() {
+    void getAllFlixesWithoutPosterAndCastReturnsListOfFlixes() {
         List<Flix> flixList = List.of(new Flix());
-        when(flixHandler.getFlixesWithoutPosterAndCast()).thenReturn(flixList);
+        when(flixHandler.getAllFlixesWithoutPosterAndCast()).thenReturn(flixList);
 
-        List<Flix> result = flixService.getFlixesWithoutPosterAndCast();
+        List<Flix> result = flixService.getAllFlixesWithoutPosterAndCast();
 
         assertEquals(flixList, result);
     }
 
     @Test
-    void getFlixesWithoutPosterAndCastReturnsEmptyListWhenNoFlixes() {
-        when(flixHandler.getFlixesWithoutPosterAndCast()).thenReturn(Collections.emptyList());
+    void getAllFlixesWithoutPosterAndCastReturnsEmptyListWhenNoFlixes() {
+        when(flixHandler.getAllFlixesWithoutPosterAndCast()).thenReturn(Collections.emptyList());
 
-        List<Flix> result = flixService.getFlixesWithoutPosterAndCast();
+        List<Flix> result = flixService.getAllFlixesWithoutPosterAndCast();
 
         assertEquals(Collections.emptyList(), result);
     }

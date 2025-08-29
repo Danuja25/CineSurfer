@@ -51,12 +51,12 @@ public class FlixHandler {
         return flixRepository.findByImdbIdIsNull().stream().filter(Objects::nonNull).map(flixMapper::daoToDto).toList();
     }
 
-    public List<Flix> getFlixesWithoutPosterAndCast() {
-        return flixRepository.findByPosterIsNullAndCastIsEmpty()
-                             .stream()
-                             .filter(Objects::nonNull)
-                             .map(flixMapper::daoToDto)
-                             .toList();
+    public List<Flix> getAllFlixesWithoutPosterAndCast() {
+        return flixRepository.findAll()
+                .stream()
+                .filter(Objects::nonNull)
+                .map(flixMapper::daoToDtoWithoutPosterAndCast)
+                .toList();
     }
 
     public List<Flix> getFlixes(FlixSearchParams params) {

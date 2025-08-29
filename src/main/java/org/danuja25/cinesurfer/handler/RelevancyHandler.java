@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Objects;
 
 @Service
 public class RelevancyHandler {
@@ -34,8 +35,16 @@ public class RelevancyHandler {
 
     public void calculateRelevancies() {
         var allRelevancies = new ArrayList<RelevancyEntity>();
-        var firstEntities = flixRepository.findAll().stream().map(flixMapper::daoToDto).toList();
-        var secondEntities = flixRepository.findAll().stream().map(flixMapper::daoToDto).toList();
+        var firstEntities = flixRepository.findAll()
+                .stream()
+                .filter(Objects::nonNull)
+                .map(flixMapper::daoToDtoWithoutPosterAndCast)
+                .toList();
+        var secondEntities = flixRepository.findAll()
+                .stream()
+                .filter(Objects::nonNull)
+                .map(flixMapper::daoToDtoWithoutPosterAndCast)
+                .toList();
 
         firstEntities
                 .forEach(flix -> {

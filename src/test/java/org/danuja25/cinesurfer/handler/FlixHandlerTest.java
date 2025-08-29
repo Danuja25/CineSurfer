@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
@@ -45,14 +46,19 @@ class FlixHandlerTest {
         verify(flixRepository).pageIdsByName(anyString(), captor.capture());
         assertEquals(0, captor.getValue().getPageNumber());
     }
-    @Test
-    void getFlixesWithoutPosterAndCastReturnsList() {
-        FlixEntity entity = new FlixEntity();
-        when(flixRepository.findByPosterIsNullAndCastIsEmpty()).thenReturn(List.of(entity));
 
-        var result = flixHandler.getFlixesWithoutPosterAndCast();
+    @Test
+    void getAllFlixesWithoutPosterAndCastOmitsAssociations() {
+        FlixEntity entity = new FlixEntity();
+        entity.getCast().add(new org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity());
+        entity.setPoster(new org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity());
+        when(flixRepository.findAll()).thenReturn(List.of(entity));
+
+        var result = flixHandler.getAllFlixesWithoutPosterAndCast();
 
         assertEquals(1, result.size());
-        verify(flixRepository).findByPosterIsNullAndCastIsEmpty();
+        assertEquals(0, result.get(0).getCast().size());
+        assertNull(result.get(0).getPoster());
+        verify(flixRepository).findAll();
     }
 }
