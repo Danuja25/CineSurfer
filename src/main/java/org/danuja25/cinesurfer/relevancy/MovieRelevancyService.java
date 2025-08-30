@@ -15,8 +15,6 @@ public class MovieRelevancyService {
         this.tagSimilarityService = tagSimilarityService;
     }
 
-
-
     public double calculateRelevancy(Flix a, Flix b) {
         if (a == null || b == null) return 0.0;
         if (a.getId() == b.getId()) return 1.0;
