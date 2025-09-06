@@ -1,38 +1,38 @@
 version: '3.8'
 services:
   # The CineSurfer Application Service
-  cinesurfer-app:
-    build: . # Build the image from the Dockerfile in the current directory
-    ports:
-      - "8080:8080" # Map port 8080 on the host to 8080 in the container
-    depends_on:
-      cinesurfer-db:
-        condition: service_healthy # Wait for the DB to be healthy before starting
-    environment:
-      # Pass database connection details as environment variables
-      - SPRING_DATASOURCE_URL=jdbc:mysql://cinesurfer-db:3306/cinesurfer?useSSL=false&allowPublicKeyRetrieval=true
-      - SPRING_DATASOURCE_USERNAME=root
-      - SPRING_DATASOURCE_PASSWORD=root
-      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
-
-  # The MySQL Database Service
-  cinesurfer-db:
-    image: mysql:8.0
-    ports:
-      - "3306:3306" # Map port 3306 for direct database access if needed
-    environment:
-      MYSQL_DATABASE: cinesurfer
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_USER: root
-      MYSQL_PASSWORD: root
-    healthcheck:
-      # This command checks if the database is ready to accept connections
-      test: [ "CMD", "mysqladmin" ,"ping", "-h", "localhost", "-u", "root", "-p'root'" ]
-      interval: 10s
-      timeout: 20s
-      retries: 10
-    volumes:
-      - cinesurfer-mysql-data:/var/lib/mysql
+#  cinesurfer-app:
+#    build: . # Build the image from the Dockerfile in the current directory
+#    ports:
+#      - "8080:8080" # Map port 8080 on the host to 8080 in the container
+#    depends_on:
+#      cinesurfer-db:
+#        condition: service_healthy # Wait for the DB to be healthy before starting
+#    environment:
+#      # Pass database connection details as environment variables
+#      - SPRING_DATASOURCE_URL=jdbc:mysql://cinesurfer-db:3306/cinesurfer?useSSL=false&allowPublicKeyRetrieval=true
+#      - SPRING_DATASOURCE_USERNAME=root
+#      - SPRING_DATASOURCE_PASSWORD=root
+#      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+#
+#  # The MySQL Database Service
+#  cinesurfer-db:
+#    image: mysql:8.0
+#    ports:
+#      - "3306:3306" # Map port 3306 for direct database access if needed
+#    environment:
+#      MYSQL_DATABASE: cinesurfer
+#      MYSQL_ROOT_PASSWORD: root
+#      MYSQL_USER: root
+#      MYSQL_PASSWORD: root
+#    healthcheck:
+#      # This command checks if the database is ready to accept connections
+#      test: [ "CMD", "mysqladmin" ,"ping", "-h", "localhost", "-u", "root", "-p'root'" ]
+#      interval: 10s
+#      timeout: 20s
+#      retries: 10
+#    volumes:
+#      - cinesurfer-mysql-data:/var/lib/mysql
 
   ollama:
     image: ollama/ollama:latest
@@ -57,5 +57,5 @@ services:
     #         - capabilities: ["gpu"]
 
 volumes:
-  cinesurfer-mysql-data: # Persists database data
+#  cinesurfer-mysql-data: # Persists database data
   ollama:

@@ -3,7 +3,9 @@ package org.danuja25.cinesurfer.llm.api;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
@@ -18,6 +20,8 @@ import org.springframework.http.MediaType;
 public class ChatController {
 
   private final ChatClient chatClient;
+
+  private static final Logger LOGGER = LoggerFactory.getLogger(ChatController.class);
 
   private static final String SYSTEM_PROMPT = """
     You are a helpful movie research assistant for a personal catalog.
@@ -63,7 +67,9 @@ public class ChatController {
         }
         return Mono.just(new ChatResponse(node.path("answer").asText(resp), sources));
       }
-    } catch (Exception ignore) {}
+    } catch (Exception e) {
+      LOGGER.error("Error reading LLM response", e);
+    }
     return Mono.just(new ChatResponse(resp, List.of()));
   }
 
