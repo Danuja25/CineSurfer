@@ -18,7 +18,7 @@ import net.dankito.readability4j.Readability4J;
 public class WebTools {
 
   private final WebClient.Builder http;
-  @Value("${external.brave.apiKey:}") String braveKey;
+  @Value("${cy:}") String braveKey;
 
   public record SearchHit(String title, String url, String snippet) {}
   public record SearchResult(List<SearchHit> hits) {}

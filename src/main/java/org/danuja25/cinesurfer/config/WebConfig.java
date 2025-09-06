@@ -33,7 +33,7 @@ public class WebConfig {
   CorsConfigurationSource corsConfigurationSource(@Value("${app.cors.allowed-origins}") String allowed) {
     var cfg = new CorsConfiguration();
     cfg.setAllowedOrigins(Arrays.asList(allowed.split(",")));
-    cfg.setAllowedMethods(List.of("GET","POST","OPTIONS"));
+    cfg.setAllowedMethods(List.of("GET","POST","OPTIONS", "PUT"));
     cfg.setAllowedHeaders(List.of("*"));
     cfg.setAllowCredentials(true);
     var source = new UrlBasedCorsConfigurationSource();

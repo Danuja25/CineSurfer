@@ -10,11 +10,12 @@ import org.danuja25.cinesurfer.mapper.RelevancyMapper;
 import org.danuja25.cinesurfer.relevancy.MovieRelevancyService;
 import org.mapstruct.factory.Mappers;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @Service
 public class RelevancyHandler {
@@ -36,15 +37,46 @@ public class RelevancyHandler {
     }
 
     public List<RecommendationDto> getRelevantFlixes(long flixId, int limit, double minScore) {
-        var relevancies = relevancyRepository.findByFirst_Id(flixId);
+        var relevancies = relevancyRepository.findByFirst_IdOrderByScoreDesc(flixId, Limit.of(limit));
 
         return relevancies.stream()
                 .filter(f -> f.getSecond().getId() != flixId)
                 .filter(r -> r.getScore() >= minScore)
-                .sorted(Comparator.comparingDouble(RelevancyEntity::getScore).reversed())
-                .limit(limit)
                 .map(relevancy -> new RecommendationDto(flixMapper.daoToDto(relevancy.getSecond()), relevancy.getScore()))
                 .toList();
+    }
+
+    public void calculateEqualitiesWithExistingRelevancies() {
+        var firstEntities = flixRepository.findAllWithoutPosterAndCast()
+                .stream()
+                .filter(Objects::nonNull)
+                .map(flixMapper::daoToDtoWithoutPosterAndCast)
+                .toList();
+        var secondEntities = flixRepository.findAllWithoutPosterAndCast()
+                .stream()
+                .filter(Objects::nonNull)
+                .map(flixMapper::daoToDtoWithoutPosterAndCast)
+                .toList();
+
+        firstEntities
+                .forEach(flix -> {
+                    System.out.printf("Calculating relevancy scores for %s%n", flix.getName());
+                    var existingScores = relevancyRepository.findByFirst_IdOrderByScoreDesc(flix.getId(), null);
+                    secondEntities
+                            .forEach(f -> {
+                                Optional<RelevancyEntity> relevancy = existingScores.stream().filter(r -> r.getSecond().getId() == f.getId()).findFirst();
+                                if(relevancy.isPresent()) {
+                                    var newScore = relevancyService.calculateEqualityWithExistingScore(flix, f, relevancy.get().getScore());
+                                    relevancy.get().setScore(newScore);
+                                }
+                            });
+                    relevancyRepository.saveAll(existingScores);
+                    try {
+                        Thread.sleep(1000);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
     }
 
     public void calculateRelevancies() {

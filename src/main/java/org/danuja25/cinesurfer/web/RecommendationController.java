@@ -1,6 +1,7 @@
 package org.danuja25.cinesurfer.web;
 
 import org.danuja25.cinesurfer.handler.RelevancyHandler;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.List;
 public class RecommendationController {
     private final RelevancyHandler relevancyHandler;
 
+    @Autowired
     public RecommendationController(RelevancyHandler relevancyHandler) {
         this.relevancyHandler = relevancyHandler;
     }
