@@ -52,7 +52,17 @@ public class ChatController {
       .content();
 
     try {
-      var node = new ObjectMapper().readTree(resp);
+      // Some models may return explanatory text before the JSON block.
+      // Extract the JSON object if present to avoid parsing errors like
+      // "Unrecognized token 'To'" when the response starts with prose.
+      var jsonPart = resp;
+      var start = resp.indexOf('{');
+      var end = resp.lastIndexOf('}');
+      if (start >= 0 && end >= start) {
+        jsonPart = resp.substring(start, end + 1);
+      }
+
+      var node = new ObjectMapper().readTree(jsonPart);
       if (node.has("answer")) {
         var sources = new ArrayList<SourceLink>();
         var arr = node.path("sources");
