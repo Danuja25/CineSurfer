@@ -16,4 +16,6 @@ public interface CastMemberRepository extends JpaRepository<CastMemberEntity, Lo
 
     @EntityGraph(attributePaths = "photo")
     List<CastMemberEntity> findByFavouriteTrue();
+
+    List<CastMemberEntity> findByNameContainingIgnoreCase(String name);
 }
