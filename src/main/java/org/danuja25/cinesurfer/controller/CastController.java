@@ -18,6 +18,17 @@ public class CastController {
     @Autowired
     CastService castService;
 
+    @GetMapping
+    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
+    public ResponseEntity<List<CastMember>> search(
+            @RequestParam(value = "name", required = false) String name,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size,
+            @RequestParam(value = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(value = "direction", defaultValue = "asc") String direction) {
+        return ResponseEntity.ok(castService.search(name, page, size, sortBy, direction));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')") //Spring method security
     public ResponseEntity<CastMember> searchByCast(@PathVariable("id") String castId) {

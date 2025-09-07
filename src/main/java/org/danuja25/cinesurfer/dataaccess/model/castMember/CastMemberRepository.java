@@ -1,5 +1,7 @@
 package org.danuja25.cinesurfer.dataaccess.model.castMember;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,4 +18,6 @@ public interface CastMemberRepository extends JpaRepository<CastMemberEntity, Lo
 
     @EntityGraph(attributePaths = "photo")
     List<CastMemberEntity> findByFavouriteTrue();
+
+    Page<CastMemberEntity> findByNameContainingIgnoreCase(String name, Pageable pageable);
 }
