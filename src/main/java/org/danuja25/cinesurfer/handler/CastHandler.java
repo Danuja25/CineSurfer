@@ -9,6 +9,10 @@ import org.danuja25.cinesurfer.mapper.CastMapper;
 import org.danuja25.cinesurfer.mapper.FlixMapper;
 import org.mapstruct.factory.Mappers;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -28,12 +32,14 @@ public class CastHandler {
         this.flixMapper = Mappers.getMapper(FlixMapper.class);
     }
 
-    public List<CastMember> searchCastMembers(String name) {
-        List<CastMemberEntity> entities;
+    public List<CastMember> searchCastMembers(String name, int page, int size, String sortBy, String direction) {
+        Sort sort = Sort.by(Sort.Direction.fromString(direction), sortBy);
+        Pageable pageable = PageRequest.of(page, size, sort);
+        Page<CastMemberEntity> entities;
         if (name == null || name.isBlank()) {
-            entities = castMemberRepository.findAll();
+            entities = castMemberRepository.findAll(pageable);
         } else {
-            entities = castMemberRepository.findByNameContainingIgnoreCase(name);
+            entities = castMemberRepository.findByNameContainingIgnoreCase(name, pageable);
         }
         return entities.stream()
                 .map(castMapper::daoToDto)
