@@ -36,7 +36,6 @@ public class CastMemberEntity {
 
     @OneToOne(mappedBy = "member", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @LazyToOne(LazyToOneOption.NO_PROXY)
-    @JsonIgnore
     private CastPhotoEntity photo;
 
     private boolean favourite;
