@@ -32,11 +32,20 @@ public class CastControllerTest {
     @Test
     public void searchInvokesService() throws Exception {
         String name = "john";
-        when(castService.search(name)).thenReturn(Collections.emptyList());
+        int page = 1;
+        int size = 5;
+        String sortBy = "name";
+        String direction = "desc";
+        when(castService.search(name, page, size, sortBy, direction)).thenReturn(Collections.emptyList());
 
-        mockMvc.perform(get("/v1/cast").param("name", name))
+        mockMvc.perform(get("/v1/cast")
+                        .param("name", name)
+                        .param("page", String.valueOf(page))
+                        .param("size", String.valueOf(size))
+                        .param("sortBy", sortBy)
+                        .param("direction", direction))
                 .andExpect(status().isOk());
 
-        verify(castService).search(name);
+        verify(castService).search(name, page, size, sortBy, direction);
     }
 }
