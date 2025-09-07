@@ -17,6 +17,10 @@ public class CastService {
         return castHandler.getCastMemberDetails(imdbId);
     }
 
+    public List<CastMember> search(String name) {
+        return castHandler.searchCastMembers(name);
+    }
+
     public List<CastMemberEntity> getAllCastMemberEntities() {
         return castHandler.getAllCastMemberEntities();
     }

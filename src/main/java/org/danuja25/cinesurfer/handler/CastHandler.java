@@ -28,6 +28,18 @@ public class CastHandler {
         this.flixMapper = Mappers.getMapper(FlixMapper.class);
     }
 
+    public List<CastMember> searchCastMembers(String name) {
+        List<CastMemberEntity> entities;
+        if (name == null || name.isBlank()) {
+            entities = castMemberRepository.findAll();
+        } else {
+            entities = castMemberRepository.findByNameContainingIgnoreCase(name);
+        }
+        return entities.stream()
+                .map(castMapper::daoToDto)
+                .collect(Collectors.toList());
+    }
+
     public List<CastMemberEntity> getAllCastMemberEntities() {
         return castMemberRepository.findAll().stream().toList();
     }

@@ -18,6 +18,12 @@ public class CastController {
     @Autowired
     CastService castService;
 
+    @GetMapping
+    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
+    public ResponseEntity<List<CastMember>> search(@RequestParam(value = "name", required = false) String name) {
+        return ResponseEntity.ok(castService.search(name));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')") //Spring method security
     public ResponseEntity<CastMember> searchByCast(@PathVariable("id") String castId) {
