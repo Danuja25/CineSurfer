@@ -40,9 +40,9 @@ public class WatchListHandler {
     }
 
     public List<WatchListItem> getWatchList() {
-        return watchListRepository.findAll(Sort.by(Sort.Direction.ASC, "watchOrder"))
+        return watchListRepository.findAllWithFlixAndCastNoPhotos()
                                   .stream()
-                                  .map(watchListMapper::daoToDto)
+                                  .map(watchListMapper::daoToDtoWithoutCast)
                                   .toList();
     }
 

@@ -26,6 +26,14 @@ import java.util.Set;
         // Graph for loading FlixEntity without poster or cast members
         @NamedEntityGraph(
                 name = "flixWithoutPosterAndCast"
+        ),
+        @NamedEntityGraph(
+                name = "flixWithCastNoPhotos",
+                attributeNodes = {
+                        @NamedAttributeNode("poster"),
+                        @NamedAttributeNode("cast"),  // Load cast but not their photos
+                        @NamedAttributeNode("tags")
+                }
         )
 })
 @Entity

@@ -3,17 +3,32 @@ package org.danuja25.cinesurfer.dataaccess.model.watchlist;
 import jakarta.persistence.*;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 
-@NamedEntityGraph(
-        name = "watchList.flixAndCastWithoutPhoto",
-        attributeNodes = {
-                @NamedAttributeNode(value = "flix", subgraph = "flixWithCast")
-        },
-        subgraphs = {
-                @NamedSubgraph(name = "flixWithCast", attributeNodes = {
-                        @NamedAttributeNode("cast")
-                })
-        }
-)
+@NamedEntityGraphs({
+        @NamedEntityGraph(
+                name = "watchList.flixAndCastWithoutPhoto",
+                attributeNodes = {
+                        @NamedAttributeNode(value = "flix", subgraph = "flixWithCastNoPhoto")
+                },
+                subgraphs = {
+                        @NamedSubgraph(name = "flixWithCastNoPhoto", attributeNodes = {
+                                @NamedAttributeNode("cast"),
+                                @NamedAttributeNode("poster"),
+                                @NamedAttributeNode("tags")
+                        })
+                }
+        ),
+        @NamedEntityGraph(
+                name = "watchList.flixOnly",
+                attributeNodes = {
+                        @NamedAttributeNode(value = "flix", subgraph = "flixBasic")
+                },
+                subgraphs = {
+                        @NamedSubgraph(name = "flixBasic", attributeNodes = {
+                                @NamedAttributeNode("poster")
+                        })
+                }
+        )
+})
 @Entity
 @Table(name = "watch_list")
 public class WatchListEntity {
