@@ -1,5 +1,6 @@
 package org.danuja25.cinesurfer.dataaccess.model.poster;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 
@@ -16,6 +17,7 @@ public class PosterEntity {
 
     @OneToOne
     @JoinColumn(name = "flix_id", nullable = false, unique = true)
+    @JsonIgnore
     private FlixEntity flix;
 
     public PosterEntity() {
