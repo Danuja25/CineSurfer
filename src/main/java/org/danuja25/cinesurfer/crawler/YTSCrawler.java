@@ -2,15 +2,14 @@ package org.danuja25.cinesurfer.crawler;
 
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.datatransfer.Flix;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.Wait;
-import org.openqa.selenium.support.ui.WebDriverWait;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -32,51 +31,54 @@ public class YTSCrawler {
         this.imdbCrawler = imdbCrawler;
     }
 
-    public static void main(String[] args) {
-        WebDriver driver = CSWebDriver.getInstance().getDriver();
-        FlixEntity flix = new FlixEntity();
-        flix.setName("Bird Box");
-        flix.setYear(2018);
-//        fillYTSDetails(driver, List.of(flix));
-
-    }
-
-    public List<FlixEntity> fillYTSDetails(WebDriver driver, List<Flix> movies) {
+    public List<FlixEntity> fillYTSDetails(List<Flix> movies) {
         List<String> unsuccessfulLinks = new ArrayList<>();
         List<FlixEntity> unsuccessfulMovies = new ArrayList<>();
         AtomicInteger matchCount = new AtomicInteger();
-        movies.forEach(movie -> updateYTSMovieDetails(driver, unsuccessfulLinks, matchCount, movie));
+        movies.forEach(movie -> updateYTSMovieDetails(unsuccessfulLinks, matchCount, movie));
         unsuccessfulLinks.forEach(System.out::println);
         System.out.println("YTS matches : " + matchCount.get());
         return unsuccessfulMovies;
     }
 
-    private void updateYTSMovieDetails(WebDriver driver, List<String> unsuccessfulLinks, AtomicInteger matchCount, Flix movie) {
-        driver.get(BROWSE_PAGE);
+    private void updateYTSMovieDetails(List<String> unsuccessfulLinks, AtomicInteger matchCount, Flix movie) {
         try {
-            driver.findElement(By.xpath("//*[@id='main-search-fields']/input")).sendKeys(movie.getName());
-            driver.findElement(By.xpath("//*[@id='main-search-btn']/input")).click();
-            Wait<WebDriver> wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-            wait.until(d -> d.findElements(By.className("browse-movie-wrap")));
-            Optional<WebElement> match = driver.findElements(By.className("browse-movie-wrap")).stream().filter(e -> (sanitiseName(e.findElement(By.className("browse-movie-title")).getText()).equalsIgnoreCase(movie.getName())) && (e.findElement(By.className("browse-movie-year")).getText().equals(String.valueOf(movie.getYear())))).findFirst();
+            String query = URLEncoder.encode(movie.getName(), StandardCharsets.UTF_8);
+            Document doc = Jsoup.connect(BROWSE_PAGE + "/" + query).get();
+            Optional<Element> match = doc.select("div.browse-movie-wrap").stream()
+                    .filter(e -> {
+                        Element titleEl = e.selectFirst(".browse-movie-title");
+                        Element yearEl = e.selectFirst(".browse-movie-year");
+                        return titleEl != null && yearEl != null &&
+                                sanitiseName(titleEl.text()).equalsIgnoreCase(movie.getName()) &&
+                                yearEl.text().equals(String.valueOf(movie.getYear()));
+                    })
+                    .findFirst();
             if (match.isPresent()) {
-                match.get().findElement(By.className("browse-movie-link")).click();
-                wait.until(d -> d.findElement(By.cssSelector("[title=\"IMDb Rating\"]")));
-                String imdbLink = driver.findElement(By.cssSelector("[title=\"IMDb Rating\"]")).getAttribute("href");
-                movie.setImdbId(extractImdbIdFromYTS(imdbLink));
-                imdbCrawler.fillSecondaryDetails(driver, movie);
-                System.out.println(movie.getName() + " " + imdbLink);
-                matchCount.getAndIncrement();
+                Element imdb = match.get().selectFirst("[title=\"IMDb Rating\"]");
+                if (imdb != null) {
+                    String imdbLink = imdb.attr("href");
+                    movie.setImdbId(extractImdbIdFromYTS(imdbLink));
+                    imdbCrawler.fillCastAndTags(movie);
+                    System.out.println(movie.getName() + " " + imdbLink);
+                    matchCount.getAndIncrement();
+                } else {
+                    unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " No IMDb link");
+                }
             } else {
-                imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, movie, false);
-                unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " No match");
+                imdbCrawler.findImdbId(movie).ifPresentOrElse(
+                        id -> {
+                            movie.setImdbId(id);
+                            imdbCrawler.fillCastAndTags(movie);
+                        },
+                        () -> unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " No match"));
             }
         } catch (Exception e) {
             unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " Exception");
         }
     }
 
-    public void getYTSMovies(WebDriver driver, List<Flix> movies) {
+    public void getYTSMovies(List<Flix> movies) {
         List<String> unsuccessfulLinks = new ArrayList<>();
         AtomicInteger matchCount = new AtomicInteger();
         movies.stream().filter(item -> item.getName().contains("YTS.")).forEach(item -> {
@@ -86,7 +88,7 @@ public class YTSCrawler {
                 item.setName(movieName);
                 item.setYear(Integer.parseInt(year));
                 item.setType(MOVIE);
-                updateYTSMovieDetails(driver, unsuccessfulLinks, matchCount, item);
+                updateYTSMovieDetails(unsuccessfulLinks, matchCount, item);
             } catch (Exception e) {
                 System.out.println(item.getName());
             }
@@ -96,7 +98,7 @@ public class YTSCrawler {
         System.out.println("YTS misses : " + unsuccessfulLinks.size());
     }
 
-    public void getRarbgMovies(WebDriver driver, List<Flix> movies) {
+    public void getRarbgMovies(List<Flix> movies) {
         List<String> unsuccessfulLinks = new ArrayList<>();
         Pattern pattern = Pattern.compile("\\d{4}");
         movies.stream().filter(item -> item.getName().contains("RARBG")).forEach(item -> {
@@ -107,7 +109,12 @@ public class YTSCrawler {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item, false);
+                    imdbCrawler.findImdbId(item).ifPresentOrElse(
+                            id -> {
+                                item.setImdbId(id);
+                                imdbCrawler.fillCastAndTags(item);
+                            },
+                            () -> unsuccessfulLinks.add(item.getName() + " " + item.getYear()));
                 }
             }
         });
@@ -115,7 +122,7 @@ public class YTSCrawler {
         System.out.println("RARBG misses : " + unsuccessfulLinks.size());
     }
 
-    public void getPSAMovies(WebDriver driver, List<Flix> movies) {
+    public void getPSAMovies(List<Flix> movies) {
         List<String> unsuccessfulLinks = new ArrayList<>();
         Pattern pattern = Pattern.compile("\\d{4}");
         movies.stream().filter(item -> item.getName().contains("PSA")).forEach(item -> {
@@ -126,7 +133,12 @@ public class YTSCrawler {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item, false);
+                    imdbCrawler.findImdbId(item).ifPresentOrElse(
+                            id -> {
+                                item.setImdbId(id);
+                                imdbCrawler.fillCastAndTags(item);
+                            },
+                            () -> unsuccessfulLinks.add(item.getName() + " " + item.getYear()));
                 }
             }
         });
@@ -134,7 +146,7 @@ public class YTSCrawler {
         System.out.println("PSA misses : " + unsuccessfulLinks.size());
     }
 
-    public void getMovies(WebDriver driver, List<Flix> movies) {
+    public void getMovies(List<Flix> movies) {
         List<String> unsuccessfulLinks = new ArrayList<>();
         Pattern pattern = Pattern.compile("\\d{4}");
         movies.stream().filter(item -> isNull(item.getImdbId()) && !(item.getName().contains("S0")) && !(item.getName().contains("RARBG")) && !(item.getName().contains("YTS"))).forEach(item -> {
@@ -145,7 +157,12 @@ public class YTSCrawler {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item, false);
+                    imdbCrawler.findImdbId(item).ifPresentOrElse(
+                            id -> {
+                                item.setImdbId(id);
+                                imdbCrawler.fillCastAndTags(item);
+                            },
+                            () -> unsuccessfulLinks.add(item.getName() + " " + item.getYear()));
                 }
             }
         });
