@@ -32,7 +32,7 @@ public class CineSurferApplication implements CommandLineRunner {
 
 	@Override
 	public void run(String... args) throws Exception {
-//		mapperService.map();
+		mapperService.map();
 //		mapperService.downloadPosters();
 //		mapperService.downloadCastPhotos();
 //		mapperService.mapImdbIds();

@@ -6,7 +6,6 @@ import org.danuja25.cinesurfer.dataaccess.model.SurferProps;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.handler.FlixHandler;
 import org.danuja25.cinesurfer.handler.RelevancyHandler;
-import org.openqa.selenium.WebDriver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -14,11 +13,7 @@ import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-
-import static java.util.Objects.isNull;
-import static java.util.Objects.nonNull;
 
 @Service
 public class MapperService {
@@ -34,26 +29,21 @@ public class MapperService {
     @Autowired
     private final YTSCrawler ytsCrawler;
     @Autowired
-    private final PosterCrawler posterCrawler;
-    @Autowired
-    private final CastPhotoCrawler photoCrawler;
-    @Autowired
     private final SurferProps props;
+    @Autowired
+    private final ImdbFacade imdbFacade;
 
     private ReentrantLock mappingLock;
     final boolean loadFromDisk;
-    @Autowired
-    private CastService castService;
 
-    public MapperService(FileService fileService, FlixService flixService, FlixHandler flixHandler, RelevancyHandler relevancyHandler, YTSCrawler ytsCrawler, PosterCrawler posterCrawler, CastPhotoCrawler photoCrawler, SurferProps props) {
+    public MapperService(FileService fileService, FlixService flixService, FlixHandler flixHandler, RelevancyHandler relevancyHandler, YTSCrawler ytsCrawler, SurferProps props, ImdbFacade imdbFacade) {
         this.fileService = fileService;
         this.flixService = flixService;
         this.flixHandler = flixHandler;
         this.relevancyHandler = relevancyHandler;
         this.ytsCrawler = ytsCrawler;
-        this.posterCrawler = posterCrawler;
-        this.photoCrawler = photoCrawler;
         this.props = props;
+        this.imdbFacade = imdbFacade;
         this.mappingLock = new ReentrantLock(true);
         loadFromDisk = true;
     }
@@ -61,41 +51,36 @@ public class MapperService {
     public void map() {
         mappingLock.lock();
         try {
-            WebDriver driver = CSWebDriver.getInstance().getDriver();
             AtomicReference<List<Flix>> diskFlixes = new AtomicReference<>(new ArrayList<>());
             loadMovies(diskFlixes, loadFromDisk);
             List<Flix> repositoryFlixes = new ArrayList<>(flixHandler.getAllFlixes());
             List<Flix> newFlixes = fileService.refreshFromDisk(flixHandler, diskFlixes.get(), repositoryFlixes, props.isIncludeIncompleteRecords());
-//        getMovieDetails(driver, newFlixes);
-//        deDuplicate(repositoryFlixes, newFlixes);
-//        repositoryFlixes.addAll(newFlixes);
-//        flixHandler.saveAll(repositoryFlixes);
 
             // Process and save in batches of 100
             int batchSize = 100;
             for (int i = 0; i < newFlixes.size(); i += batchSize) {
                 int end = Math.min(i + batchSize, newFlixes.size());
                 List<Flix> batch = newFlixes.subList(i, end);
-                getMovieDetails(driver, batch);
+                getMovieDetails(batch);
                 deDuplicate(repositoryFlixes, batch);
+                imdbFacade.fillFlixData(batch);
                 repositoryFlixes.addAll(batch);
                 flixHandler.saveAll(batch);
             }
         } finally {
             mappingLock.unlock();
         }
-
     }
 
-    public void downloadPosters() {
-        var pendingPosterList = flixService.getAllFlixEntities().stream().filter(flix -> isNull(flix.getPoster()) && nonNull(flix.getImdbId())).toList();
-        posterCrawler.downloadPosters(pendingPosterList);
-    }
-
-    public void downloadCastPhotos() {
-        var pendingPhotoList = castService.getAllCastMemberEntities().stream().filter(member -> isNull(member.getPhoto()) && nonNull(member.getImdbId())).toList();
-        photoCrawler.downloadPosters(pendingPhotoList);
-    }
+//    public void downloadPosters() {
+//        var pendingPosterList = flixService.getAllFlixEntities().stream().filter(flix -> isNull(flix.getPoster()) && nonNull(flix.getImdbId())).toList();
+//        posterCrawler.downloadPosters(pendingPosterList);
+//    }
+//
+//    public void downloadCastPhotos() {
+//        var pendingPhotoList = castService.getAllCastMemberEntities().stream().filter(member -> isNull(member.getPhoto()) && nonNull(member.getImdbId())).toList();
+//        photoCrawler.downloadPosters(pendingPhotoList);
+//    }
 
     public void mapImdbIds() {
         flixService.populateImdbIds();
@@ -116,8 +101,8 @@ public class MapperService {
         newFlixes.removeAll(duplicates);
     }
 
-    public void getMovieDetails(WebDriver driver, List<Flix> flixes) {
-        flixService.getSeries(driver, flixes);
+    public void getMovieDetails(List<Flix> flixes) {
+        flixService.getSeries(flixes);
         ytsCrawler.getYTSMovies(flixes);
         ytsCrawler.getRarbgMovies(flixes);
         ytsCrawler.getPSAMovies(flixes);

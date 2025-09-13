@@ -5,10 +5,8 @@ import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
-import org.danuja25.cinesurfer.datatransfer.ImdbSearchResult;
 import org.danuja25.cinesurfer.handler.CastHandler;
 import org.danuja25.cinesurfer.handler.FlixHandler;
-import org.openqa.selenium.WebDriver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -95,8 +93,7 @@ public class FlixService {
         flixHandler.saveAll(flixes);
     }
 
-    public void getSeries(WebDriver driver, List<Flix> movies) {
-        List<String> unsuccessfulLinks = new ArrayList<>();
+    public void getSeries(List<Flix> movies) {
         Pattern pattern = Pattern.compile("\\d{4}");
         movies.stream().filter(item -> isNull(item.getImdbId()) && !(item.getName().contains("YTS"))).forEach(item -> {
             if(item.getPath().indexOf("Season") > 0) {
@@ -114,11 +111,8 @@ public class FlixService {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.fillImdbDetails(driver, unsuccessfulLinks, item, true);
                 }
             }
         });
-        unsuccessfulLinks.forEach(System.out::println);
-        System.out.println("Other movies misses : " + unsuccessfulLinks.size());
     }
 }

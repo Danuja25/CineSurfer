@@ -65,13 +65,6 @@ public class YTSCrawler {
                 } else {
                     unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " No IMDb link");
                 }
-            } else {
-                imdbCrawler.findImdbId(movie).ifPresentOrElse(
-                        id -> {
-                            movie.setImdbId(id);
-                            imdbCrawler.fillCastAndTags(movie);
-                        },
-                        () -> unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " No match"));
             }
         } catch (Exception e) {
             unsuccessfulLinks.add(movie.getName() + " " + movie.getYear() + " Exception");
@@ -99,7 +92,6 @@ public class YTSCrawler {
     }
 
     public void getRarbgMovies(List<Flix> movies) {
-        List<String> unsuccessfulLinks = new ArrayList<>();
         Pattern pattern = Pattern.compile("\\d{4}");
         movies.stream().filter(item -> item.getName().contains("RARBG")).forEach(item -> {
             Matcher matcher = pattern.matcher(item.getName());
@@ -109,21 +101,12 @@ public class YTSCrawler {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.findImdbId(item).ifPresentOrElse(
-                            id -> {
-                                item.setImdbId(id);
-                                imdbCrawler.fillCastAndTags(item);
-                            },
-                            () -> unsuccessfulLinks.add(item.getName() + " " + item.getYear()));
                 }
             }
         });
-        unsuccessfulLinks.forEach(System.out::println);
-        System.out.println("RARBG misses : " + unsuccessfulLinks.size());
     }
 
     public void getPSAMovies(List<Flix> movies) {
-        List<String> unsuccessfulLinks = new ArrayList<>();
         Pattern pattern = Pattern.compile("\\d{4}");
         movies.stream().filter(item -> item.getName().contains("PSA")).forEach(item -> {
             Matcher matcher = pattern.matcher(item.getName());
@@ -133,21 +116,12 @@ public class YTSCrawler {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.findImdbId(item).ifPresentOrElse(
-                            id -> {
-                                item.setImdbId(id);
-                                imdbCrawler.fillCastAndTags(item);
-                            },
-                            () -> unsuccessfulLinks.add(item.getName() + " " + item.getYear()));
                 }
             }
         });
-        unsuccessfulLinks.forEach(System.out::println);
-        System.out.println("PSA misses : " + unsuccessfulLinks.size());
     }
 
     public void getMovies(List<Flix> movies) {
-        List<String> unsuccessfulLinks = new ArrayList<>();
         Pattern pattern = Pattern.compile("\\d{4}");
         movies.stream().filter(item -> isNull(item.getImdbId()) && !(item.getName().contains("S0")) && !(item.getName().contains("RARBG")) && !(item.getName().contains("YTS"))).forEach(item -> {
             Matcher matcher = pattern.matcher(item.getName());
@@ -157,17 +131,9 @@ public class YTSCrawler {
                 if (!year.equals("1080")) {
                     item.setName(name);
                     item.setYear(Integer.parseInt(year));
-                    imdbCrawler.findImdbId(item).ifPresentOrElse(
-                            id -> {
-                                item.setImdbId(id);
-                                imdbCrawler.fillCastAndTags(item);
-                            },
-                            () -> unsuccessfulLinks.add(item.getName() + " " + item.getYear()));
                 }
             }
         });
-        unsuccessfulLinks.forEach(System.out::println);
-        System.out.println("Other movies misses : " + unsuccessfulLinks.size());
     }
 
     private static String sanitiseName(String name) {

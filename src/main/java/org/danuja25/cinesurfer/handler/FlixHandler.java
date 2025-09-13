@@ -48,7 +48,7 @@ public class FlixHandler {
     }
 
     public List<Flix> getFlixesWithoutImdbid() {
-        return flixRepository.findByImdbIdIsNull().stream().filter(Objects::nonNull).map(flixMapper::daoToDto).toList();
+        return flixRepository.findByImdbIdIsNull().stream().filter(Objects::nonNull).map(flixMapper::daoToDtoWithoutPosterAndCast).toList();
     }
 
     public List<Flix> getAllFlixesWithoutPosterAndCast() {
@@ -116,18 +116,7 @@ public class FlixHandler {
         flixes.stream()
               .filter(Objects::nonNull)
               .map(flixMapper::dtoToDao)
-              .forEach(flixEntity -> {
-                  PosterEntity poster = flixEntity.getPoster();
-                  if (poster != null) {
-                      if (poster.getImage() != null && poster.getImage().length > 0) {
-                          poster.setFlix(flixEntity);
-                      } else {
-                          LOGGER.warn("Poster for {} not saved due to missing image data", flixEntity.getName());
-                          flixEntity.setPoster(null);
-                      }
-                  }
-                  flixRepository.save(flixEntity);
-              });
+              .forEach(flixEntity -> flixRepository.save(flixEntity));
     }
 
     public void updateImdbId(long flixId, String imdbId) {

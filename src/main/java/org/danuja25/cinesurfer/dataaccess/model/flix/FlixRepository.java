@@ -50,7 +50,7 @@ public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
     @EntityGraph(value = "flixWithoutPosterAndCast", type = EntityGraph.EntityGraphType.FETCH)
     List<FlixEntity> findAllWithoutPosterAndCast();
 
-    @EntityGraph(value = "searchWithoutPhoto", type = EntityGraph.EntityGraphType.FETCH)
+    @EntityGraph(value = "flixWithoutPosterAndCast", type = EntityGraph.EntityGraphType.FETCH)
     List<FlixEntity> findByImdbIdIsNull();
 
     @EntityGraph(value = "searchWithoutPhoto", type = EntityGraph.EntityGraphType.FETCH)

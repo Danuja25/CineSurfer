@@ -1,7 +1,6 @@
 package org.danuja25.cinesurfer.crawler;
 
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
-import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberRepository;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
 import org.danuja25.cinesurfer.dataaccess.model.tag.TagRepository;
 import org.danuja25.cinesurfer.datatransfer.CastMember;
@@ -11,30 +10,19 @@ import org.danuja25.cinesurfer.handler.CastHandler;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebDriverException;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.Wait;
-import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.*;
 
 import static java.util.Objects.isNull;
-import static java.util.Objects.nonNull;
 
 @Service
 public class ImdbCrawler {
-    private static final String SEARCH_PAGE = "https://www.imdb.com/search/title/?ref_=fn_asr_tt";
     private static final String FLIX_PAGE = "https://www.imdb.com/title/";
-    public static final int TIMEOUT_SECONDS = 30;
     @Autowired
     private final CastHandler castHandler;
     @Autowired
@@ -43,22 +31,6 @@ public class ImdbCrawler {
     public ImdbCrawler(CastHandler castHandler, TagRepository tagRepository) {
         this.castHandler = castHandler;
         this.tagRepository = tagRepository;
-    }
-
-    public static void main(String[] args) {
-        WebDriver driver = CSWebDriver.getInstance().driver;
-        Flix flix = new Flix();
-        flix.setName("Through My Window Across The Sea");
-        flix.setYear(2023);
-//        searchMovies(driver, List.of(flix));
-//        flix.setImdbId("tt21245882");
-//        fillCastDetails(driver, flix);
-    }
-
-    public void searchMovies(WebDriver driver, List<Flix> movies) {
-        List<String> unsuccessfulLinks = new ArrayList<>();
-        movies.forEach(movie -> fillImdbDetails(driver, unsuccessfulLinks, movie, true));
-        unsuccessfulLinks.forEach(System.out::println);
     }
 
     /**
@@ -156,102 +128,6 @@ public class ImdbCrawler {
         return searchImdb(flix, 10);
     }
 
-    public void fillImdbDetails(WebDriver driver, List<String> unsuccessfulLinks, Flix flix, boolean isSeries) {
-        driver.get(SEARCH_PAGE);
-        Wait<WebDriver> searchWait = new WebDriverWait(driver, Duration.ofSeconds(60));
-//        searchWait.until(d -> d.findElement(By.xpath("//*[@id=\"__next\"]/div/div/div[2]/div/button[2]")));
-//        driver.findElement(By.xpath("//*[@id=\"__next\"]/div/div/div[2]/div/button[2]")).click();
-        try {
-            driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(TIMEOUT_SECONDS));
-            driver.findElement(By.xpath("//*[@data-testid=\"accordion-item-titleNameAccordion\"]")).click();
-            searchWait.until(d -> ExpectedConditions.elementToBeClickable(By.xpath("//*[@data-testid=\"accordion-item-titleTypeAccordion\"]")));
-            driver.findElement(By.xpath("//*[@data-testid=\"accordion-item-titleTypeAccordion\"]")).click();
-            searchWait.until(d -> ExpectedConditions.elementToBeClickable(By.xpath("//*[@data-testid=\"accordion-item-releaseDateAccordion\"]")));
-            driver.findElement(By.xpath("//*[@data-testid=\"accordion-item-releaseDateAccordion\"]")).click();
-//            searchWait.until(d -> ExpectedConditions.elementToBeClickable(By.xpath("//*[@data-testid=\"accordion-item-runtimeAccordion\"]")));
-//            driver.findElement(By.xpath("//*[@data-testid=\"accordion-item-runtimeAccordion\"]")).click();
-//            searchWait.until(d -> ExpectedConditions.elementToBeClickable(By.xpath("//*[@data-testid=\"accordion-item-adultTitlesAccordion\"]")));
-//            driver.findElement(By.xpath("//*[@data-testid=\"accordion-item-adultTitlesAccordion\"]")).click();
-
-            if (isSeries) {
-                fillSeriesDetails(driver, flix);
-            } else {
-                fillMovieDetails(driver, flix);
-            }
-            Wait<WebDriver> wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-            driver.findElement(By.xpath("//*[@data-testid=\"adv-search-get-results\"]"))
-                  .click();
-            driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(TIMEOUT_SECONDS));
-            Optional<WebElement> match = driver.findElements(By.className("ipc-metadata-list-summary-item"))
-                                               .stream()
-                                               .filter(item -> {
-                                                   String title = item.findElement(By.tagName("h3"))
-                                                                      .getText()
-                                                                      .replace(":", "")
-                                                                      .replace("-", "")
-                                                                      .replaceAll("[^a-zA-Z\\s]", "")
-                                                                      .trim();
-                                                   String year = item.findElements(By.className("dli-title-metadata-item"))
-                                                                     .stream()
-                                                                     .map(WebElement::getText)
-                                                                     .map(yearData -> yearData.replace("(", "")
-                                                                                              .replace(")", ""))
-                                                                     .findFirst()
-                                                                     .orElse("");
-                                                   if (isSeries) {
-                                                       year = year.contains("–") ? year.substring(0,
-                                                               year.indexOf("–")) : year;
-                                                   }
-                                                   return title.equalsIgnoreCase(flix.getName()) &&
-                                                           year.equals(String.valueOf(flix.getYear()));
-                                               })
-                                               .findFirst();
-            if (match.isPresent()) {
-                String imdbLink = match.get()
-                                       .findElement(By.tagName("a"))
-                                       .getAttribute("href");
-                flix.setImdbId(extractImdbId(imdbLink));
-                fillSecondaryDetails(driver, flix);
-                System.out.println(flix.getName() + " " + imdbLink);
-            } else {
-                unsuccessfulLinks.add(flix.getName() + " " + flix.getYear() + " No match");
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            unsuccessfulLinks.add(flix.getName() + " " + flix.getYear() + " Exception");
-        }
-    }
-
-    private static void fillMovieDetails(WebDriver driver, Flix movie) {
-        driver.findElement(By.xpath("//*[@data-testid=\"test-titlename\"]"))
-              .sendKeys(movie.getName());
-        driver.findElement(By.xpath("//*[@data-testid=\"releaseYearMonth-start\"]"))
-              .sendKeys(String.valueOf(movie.getYear()));
-        driver.findElement(By.xpath("//*[@data-testid=\"releaseYearMonth-end\"]"))
-              .sendKeys(String.valueOf(movie.getYear()));
-//        driver.findElement(By.xpath("//*[@data-testid=\"runtime-min\"]"))
-//              .sendKeys("60");
-//        driver.findElement(By.xpath("//*[@id=\"include-adult-titles\"]"))
-//              .click();
-    }
-
-    private static void fillSeriesDetails(WebDriver driver, Flix series) {
-        driver.findElement(By.xpath("//*[@data-testid=\"test-titlename\"]"))
-              .sendKeys(series.getName());
-        driver.findElement(By.xpath("//*[@id=\"accordion-item-titleTypeAccordion\"]/div/section/button[2]"))//*[@id="accordion-item-titleTypeAccordion"]/div/section/button[2]
-              .click();
-        driver.findElement(By.xpath("//*[@id=\"accordion-item-titleTypeAccordion\"]/div/section/button[5]"))
-              .click();
-        driver.findElement(By.xpath("//*[@data-testid=\"releaseYearMonth-start\"]"))
-              .sendKeys(String.valueOf(series.getYear()));
-    }
-
-    public void fillSecondaryDetails(WebDriver driver, Flix movie) {
-        if(true) return;
-        fillCastDetails(driver, movie);
-        fillTagDetails(driver, movie);
-    }
-
     /**
      * Populate cast and tag information for the given flix by scraping the
      * public IMDb title and keywords pages using simple HTTP requests and
@@ -303,62 +179,6 @@ public class ImdbCrawler {
             } catch (Exception e) {
                 e.printStackTrace();
             }
-        }
-    }
-
-    public void fillCastDetails(WebDriver driver, Flix movie) {
-//        Set<CastMemberEntity> cast = new HashSet<>();
-//        driver.get(FLIX_PAGE.concat(movie.getImdbId()));
-//        Wait<WebDriver> wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-//        wait.until(d -> d.findElements(By.className("lister-item-header")));
-//        try {
-//            String title = driver.findElements(By.cssSelector("[data-testid='hero__pageTitle']"))
-//                                 .get(0)
-//                                 .getText();
-//            movie.setTitle(title);
-//            driver.findElements(By.cssSelector("[data-testid='title-cast-item__actor']"))
-//                  .forEach(webElement -> {
-//                      CastMember castMemberEntity = new CastMember();
-//                      castMemberEntity.setName(webElement.getText());
-//                      castMemberEntity.setImdbId(extractCastId(webElement.getAttribute("href")));
-//                      cast.add(castMemberEntity);
-//                      castHandler.save(castMemberEntity);
-//                  });
-//            movie.setCast(cast);
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//        }
-    }
-
-    public void fillTagDetails(WebDriver driver, Flix movie) {
-        Set<Tag> tags = new HashSet<>();
-        driver.get(FLIX_PAGE.concat(movie.getImdbId()).concat("/keywords"));
-        Wait<WebDriver> wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-        wait.until(d -> d.findElements(By.className("ipc-metadata-list-summary-item__t")));
-        try {
-            wait.until(d -> ExpectedConditions.elementToBeClickable(By.className("ipc-see-more__button")));
-            WebElement seeMoreButton = driver.findElement(By.className("ipc-see-more__button"));
-            if (nonNull(seeMoreButton)) {
-                seeMoreButton.click();
-                driver.manage()
-                      .timeouts()
-                      .pageLoadTimeout(Duration.ofSeconds(TIMEOUT_SECONDS));
-            }
-
-        } catch (WebDriverException e) {
-        }
-        try {
-            driver.findElements(By.className("ipc-metadata-list-summary-item__t"))
-                  .forEach(webElement -> {
-                      Tag tag = new Tag();
-                      tag.setName(webElement.getText());
-                      tag.setImdbCode(extractTagCode(webElement.getAttribute("href")));
-                      tagRepository.save(tag);
-                      tags.add(tag);
-                  });
-            movie.setTags(tags);
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 

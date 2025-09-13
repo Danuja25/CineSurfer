@@ -3,7 +3,6 @@ package org.danuja25.cinesurfer.service;
 import org.danuja25.cinesurfer.crawler.ImdbCrawler;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
-import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
 import org.danuja25.cinesurfer.datatransfer.ImdbSearchResult;
 import org.danuja25.cinesurfer.handler.CastHandler;
 import org.danuja25.cinesurfer.handler.FlixHandler;
@@ -120,19 +119,6 @@ class FlixServiceTest {
         List<Flix> result = flixService.getFlixesForCast(castImdbId);
 
         assertEquals(Collections.emptyList(), result);
-    }
-
-    @Test
-    void getSeriesProcessesMoviesCorrectly() {
-        List<Flix> movies = new ArrayList<>();
-        Flix movie = new Flix();
-        movie.setPath("C:\\Movies\\Some.Movie.2021.1080p.BluRay.x264.YTS");
-        movie.setName("Some Movie 2021");
-        movies.add(movie);
-
-        flixService.getSeries(driver, movies);
-
-        verify(imdbCrawler, times(1)).fillImdbDetails(eq(driver), anyList(), eq(movie), eq(true));
     }
 
     @Test
