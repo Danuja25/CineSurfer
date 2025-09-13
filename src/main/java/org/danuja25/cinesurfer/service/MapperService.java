@@ -118,10 +118,10 @@ public class MapperService {
 
     public void getMovieDetails(WebDriver driver, List<Flix> flixes) {
         flixService.getSeries(driver, flixes);
-        ytsCrawler.getYTSMovies(driver, flixes);
-        ytsCrawler.getRarbgMovies(driver, flixes);
-        ytsCrawler.getPSAMovies(driver, flixes);
-        ytsCrawler.getMovies(driver, flixes);
+        ytsCrawler.getYTSMovies(flixes);
+        ytsCrawler.getRarbgMovies(flixes);
+        ytsCrawler.getPSAMovies(flixes);
+        ytsCrawler.getMovies(flixes);
     }
 
     private void loadMovies(AtomicReference<List<Flix>> flixes, final boolean loadFromDisk) {
