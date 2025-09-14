@@ -56,7 +56,7 @@ public class ImdbCrawler {
             System.out.println("Searching for " + url);
             Document doc = Jsoup.connect(url).get();
             for (Element item : doc.select("li.ipc-metadata-list-summary-item")) {
-                String title = item.selectFirst("h3").text().replaceFirst("^\\d+\\.\\s*", "").replaceAll("[^a-zA-Z0-9]+","").trim();
+                String title = item.selectFirst("h3").text().replaceFirst("^\\d+\\.\\s*", "").replaceAll("[^a-zA-Z0-9 ]+","").trim();
                 String resultYear = Objects.requireNonNull(item.selectFirst(".dli-title-metadata-item"))
                                         .text()
                                         .replaceAll("[^0-9]", "");
@@ -152,7 +152,6 @@ public class ImdbCrawler {
                     CastMember member = castHandler.getCastMember(castId);
                     if (member == null) {
                         member = new CastMember(name, castId, null, null, false);
-                        castHandler.save(member);
                     }
                     cast.add(member);
                 }
@@ -172,7 +171,6 @@ public class ImdbCrawler {
                     Tag tag = new Tag();
                     tag.setName(tagElement.text());
                     tag.setImdbCode(extractTagCode(tagElement.attr("href")));
-                    tagRepository.save(tag);
                     tags.add(tag);
                 }
                 flix.setTags(tags);

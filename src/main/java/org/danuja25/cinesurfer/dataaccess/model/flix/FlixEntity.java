@@ -51,9 +51,9 @@ public class FlixEntity implements Serializable {
     private int year;
     private String imdbId;
     private String title;
-    @ManyToMany(fetch = FetchType.LAZY)
+    @ManyToMany(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     private Set<CastMemberEntity> cast;
-    @ManyToMany(fetch = FetchType.LAZY)
+    @ManyToMany(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     private Set<Tag> tags;
     @OneToOne(mappedBy = "flix", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private PosterEntity poster;

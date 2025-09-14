@@ -53,7 +53,7 @@ public class MapperService {
         try {
             AtomicReference<List<Flix>> diskFlixes = new AtomicReference<>(new ArrayList<>());
             loadMovies(diskFlixes, loadFromDisk);
-            List<Flix> repositoryFlixes = new ArrayList<>(flixHandler.getAllFlixes());
+            List<Flix> repositoryFlixes = new ArrayList<>(flixHandler.getAllFlixesWithoutPosterAndCast());
             List<Flix> newFlixes = fileService.refreshFromDisk(flixHandler, diskFlixes.get(), repositoryFlixes, props.isIncludeIncompleteRecords());
 
             // Process and save in batches of 100

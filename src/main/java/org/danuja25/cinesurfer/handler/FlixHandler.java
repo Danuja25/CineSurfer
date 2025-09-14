@@ -52,7 +52,7 @@ public class FlixHandler {
     }
 
     public List<Flix> getAllFlixesWithoutPosterAndCast() {
-        return flixRepository.findAll()
+        return flixRepository.findAllWithoutPosterAndCast()
                 .stream()
                 .filter(Objects::nonNull)
                 .map(flixMapper::daoToDtoWithoutPosterAndCast)
