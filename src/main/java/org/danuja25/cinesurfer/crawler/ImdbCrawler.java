@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 import static java.util.Objects.isNull;
+import static org.apache.commons.lang3.StringUtils.isBlank;
 
 @Service
 public class ImdbCrawler {
@@ -149,10 +150,15 @@ public class ImdbCrawler {
                 for (Element actorLink : doc.select("a[data-testid=title-cast-item__actor]")) {
                     String name = actorLink.text();
                     String castId = extractCastId(actorLink.attr("href"));
+                    if(isBlank(castId)) {
+                        System.out.println("Cast ID is blank for " + flix.getName());
+                        continue;
+                    }
                     CastMember member = castHandler.getCastMember(castId);
                     if (member == null) {
                         member = new CastMember(name, castId, null, null, false);
                     }
+                    member.flixSet().add(flix);
                     cast.add(member);
                 }
                 System.out.println("Cast set for " + flix.getName());
