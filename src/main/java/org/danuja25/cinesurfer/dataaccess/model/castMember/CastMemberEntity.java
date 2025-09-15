@@ -2,6 +2,7 @@ package org.danuja25.cinesurfer.dataaccess.model.castMember;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 import org.danuja25.cinesurfer.dataaccess.model.castPhoto.CastPhotoEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.hibernate.annotations.LazyToOne;
@@ -32,6 +33,7 @@ public class CastMemberEntity {
 
     @Id
     @Column(unique = true)
+    @NotBlank
     private String imdbId;
 
     @OneToOne(mappedBy = "member", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
@@ -40,9 +42,7 @@ public class CastMemberEntity {
 
     private boolean favourite;
 
-    @ManyToMany(cascade = {
-            CascadeType.ALL
-    }, fetch = FetchType.LAZY, mappedBy = "cast")
+    @ManyToMany(mappedBy = "cast", cascade = {CascadeType.MERGE, CascadeType.PERSIST})
     @JsonIgnore
     Set<FlixEntity> flixSet;
 
