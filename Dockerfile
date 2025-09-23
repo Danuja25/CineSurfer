@@ -1,34 +1,26 @@
-# Use Maven 3.6.3 with OpenJDK 21 as the base image
-FROM maven:3.9.6-amazoncorretto-21 as build
+# Build stage uses Maven with Amazon Corretto 21
+FROM maven:3.9.6-amazoncorretto-21 AS build
 
-# Metadata indicating the authors of the image
-LABEL authors="DJ"
-
-# Set the working directory in the container to /app
 WORKDIR /app
 
-# Copy the pom.xml file from your source code into the /app directory in the container
+# Copy only the pom first to leverage dependency caching
 COPY pom.xml .
+RUN mvn -B -DskipTests dependency:go-offline
 
-# Download project dependencies. This layer is recreated only when pom.xml changes which helps to cache dependencies
-RUN mvn dependency:go-offline -B
+# Copy the remaining project sources and build the executable jar
+COPY src ./src
+RUN mvn -B -DskipTests clean package
 
-# Copy the rest of your source code into the /app directory in the container
-COPY src /app/src
+# Runtime stage with a lightweight JRE
+FROM eclipse-temurin:21-jre
 
-# Build the project and clean up Maven cache
-RUN mvn package
+WORKDIR /app
 
-# Use Tomcat 9.0.50 as the base image for the runtime stage
-FROM tomcat:10.1.24-jre21-temurin-jammy
+# Copy the Spring Boot fat jar from the build stage
+COPY --from=build /app/target/*.jar app.jar
 
-# Remove the default Tomcat applications
-RUN rm -rf /usr/local/tomcat/webapps/*
-
-# Copy the WAR file from the build stage into the Tomcat webapps directory
-COPY --from=build /app/target/*.war /usr/local/tomcat/webapps/ROOT.war
-
-# Expose port 8500 for the application
+# Expose the port configured for the application
 EXPOSE 8500
 
-# Start TomcatCMD ["catalina.sh", "run"]
+# Run the application
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
