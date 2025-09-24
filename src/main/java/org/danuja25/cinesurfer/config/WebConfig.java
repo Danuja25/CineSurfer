@@ -39,6 +39,7 @@ public class WebConfig {
     cfg.setMaxAge(3600L);
     var source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/api/**", cfg);
+    source.registerCorsConfiguration("/v1/**", cfg);
     return source;
   }
 }
