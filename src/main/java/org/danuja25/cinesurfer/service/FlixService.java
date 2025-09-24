@@ -1,45 +1,55 @@
 package org.danuja25.cinesurfer.service;
 
 import org.danuja25.cinesurfer.crawler.ImdbCrawler;
-import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
-import org.danuja25.cinesurfer.datatransfer.Flix;
-import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
-import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
-import org.danuja25.cinesurfer.handler.CastHandler;
-import org.danuja25.cinesurfer.handler.FlixHandler;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
+import org.danuja25.cinesurfer.datatransfer.Flix;
+import org.danuja25.cinesurfer.datatransfer.FlixDto;
+import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
+import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
+import org.danuja25.cinesurfer.datatransfer.FlixType;
+import org.danuja25.cinesurfer.exception.CineSurferExceptions.ProcessingException;
+import org.danuja25.cinesurfer.handler.CastHandler;
+import org.danuja25.cinesurfer.handler.FlixHandler;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
 
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 
 @Service
 public class FlixService {
-    @Autowired
-    private ImdbCrawler imdbCrawler;
+    private final ImdbCrawler imdbCrawler;
+    private final FlixHandler flixHandler;
+    private final CastHandler castHandler;
 
-    @Autowired
-    private FlixHandler flixHandler;
-
-    @Autowired
-    private CastHandler castHandler;
+    public FlixService(ImdbCrawler imdbCrawler, FlixHandler flixHandler, CastHandler castHandler) {
+        this.imdbCrawler = imdbCrawler;
+        this.flixHandler = flixHandler;
+        this.castHandler = castHandler;
+    }
 
     public List<Flix> search(final FlixSearchParams params) {
         return flixHandler.getFlixes(params);
     }
 
-    public List<Flix> getAllFlixes() {
-        return flixHandler.getAllFlixes();
+    public Page<Flix> getAllFlixes(Pageable pageable) {
+        return flixHandler.getAllFlixes(pageable);
     }
 
     public List<FlixEntity> getAllFlixEntities() {
         return flixHandler.getAllFlixEntities();
+    }
+
+    public Stream<Flix> streamAllFlixes() {
+        return flixHandler.streamAllFlixes();
     }
 
     public List<Flix> getAllFlixesWithoutPosterAndCast() {
@@ -62,8 +72,15 @@ public class FlixService {
         flixHandler.updateImdbId(flixId, imdbId);
     }
 
-    public void updateFlix(long id, Flix flix) {
-        flixHandler.updateFlix(id, flix);
+    public Flix createFlix(FlixDto flixDto) {
+        Flix flix = mapDtoToFlix(flixDto);
+        return flixHandler.addFlix(flix);
+    }
+
+    public Flix updateFlix(long id, FlixDto flixDto) {
+        Flix flix = mapDtoToFlix(flixDto);
+        return flixHandler.updateFlix(id, flix)
+                .orElseThrow(() -> new ProcessingException("Flix not found", null));
     }
 
     public void populateImdbIds() {
@@ -85,7 +102,7 @@ public class FlixService {
      * tags from IMDb and persist the updated flix.
      */
     public void populateCastAndTags() {
-        List<Flix> flixes = flixHandler.getAllFlixes();
+        List<Flix> flixes = flixHandler.streamAllFlixes().collect(Collectors.toList());
         flixes.stream()
               .filter(flix -> nonNull(flix.getImdbId()) && !flix.getImdbId().isBlank())
                 .filter(flix -> flix.getCast().isEmpty() || flix.getTags().isEmpty())
@@ -114,5 +131,20 @@ public class FlixService {
                 }
             }
         });
+    }
+
+    private Flix mapDtoToFlix(FlixDto dto) {
+        Flix flix = new Flix();
+        flix.setName(dto.getName());
+        if (dto.getYear() != null) {
+            flix.setYear(dto.getYear());
+        }
+        if (dto.getType() != null) {
+            flix.setType(FlixType.valueOf(dto.getType()));
+        }
+        if (dto.getSizeInGB() != null) {
+            flix.setSize(dto.getSizeInGB());
+        }
+        return flix;
     }
 }

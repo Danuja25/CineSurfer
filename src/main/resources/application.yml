@@ -1,7 +1,55 @@
-server:
-  port: 8080
-
 spring:
+  application:
+    name: cinesurfer
+  profiles:
+    active: ${ACTIVE_PROFILE:dev}
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/cinesurfer}
+    username: ${DATABASE_USERNAME:cinesurfer_user}
+    password: ${DATABASE_PASSWORD:password}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 300000
+      max-lifetime: 600000
+  jpa:
+    hibernate:
+      ddl-auto: ${DDL_AUTO:validate}
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          batch_size: 25
+        order_inserts: true
+        order_updates: true
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+  task:
+    execution:
+      pool:
+        core-size: 5
+        max-size: 20
+        queue-capacity: 100
+      thread-name-prefix: "async-exec-"
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/auth/realms/cinesurfer}
   ai:
     ollama:
       base-url: http://localhost:11434
@@ -11,9 +59,80 @@ spring:
           temperature: 0.2
           max-tokens: 2048
 
+cinesurfer:
+  webdriver:
+    chrome-driver-path: ${CHROME_DRIVER_PATH:./drivers/chromedriver}
+    extension-path: ${EXTENSION_PATH:./extensions/adblock.crx}
+    chrome-options:
+      - "--headless"
+      - "--no-sandbox"
+      - "--disable-dev-shm-usage"
+      - "--disable-gpu"
+    timeout: 30
+  file-scanning:
+    start-drive: ${START_DRIVE:C}
+    end-drive: ${END_DRIVE:Z}
+    omit-drives: ${OMIT_DRIVES:A,B}
+    other-locations: ${OTHER_LOCATIONS:/mnt/movies,/mnt/series}
+    include-incomplete-records: ${INCLUDE_INCOMPLETE:false}
+    batch-size: 100
+  rate-limiting:
+    imdb:
+      requests-per-minute: 10
+      burst-capacity: 5
+    yts:
+      requests-per-minute: 20
+      burst-capacity: 10
+  processing:
+    async-enabled: true
+    max-concurrent-jobs: 5
+    retry-attempts: 3
+    retry-delay: 5000
+
 app:
   cors:
-    allowed-origins: "http://localhost:3000,http://localhost:5173"
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:4200,http://localhost:3000}
+    allowed-methods: GET,POST,PUT,DELETE,OPTIONS
+    allowed-headers: Authorization,Content-Type,Accept
+    allow-credentials: true
+    max-age: 3600
+
+logging:
+  level:
+    org.danuja25.cinesurfer: ${LOG_LEVEL:INFO}
+    org.springframework.web: ${WEB_LOG_LEVEL:WARN}
+    org.hibernate.SQL: ${SQL_LOG_LEVEL:WARN}
+    org.springframework.security: ${SECURITY_LOG_LEVEL:WARN}
+  pattern:
+    console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  health:
+    redis:
+      enabled: true
+    db:
+      enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+  show-actuator: true
 
 external:
   brave:

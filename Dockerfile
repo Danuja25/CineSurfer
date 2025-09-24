@@ -1,34 +1,49 @@
-# Use Maven 3.6.3 with OpenJDK 21 as the base image
-FROM maven:3.9.6-amazoncorretto-21 as build
+FROM openjdk:17-jdk-slim
 
-# Metadata indicating the authors of the image
-LABEL authors="DJ"
+# Install Chrome and dependencies
+RUN apt-get update && apt-get install -y \
+    wget \
+    gnupg2 \
+    curl \
+    unzip \
+    ca-certificates \
+    fontconfig \
+    && wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | apt-key add - \
+    && echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list \
+    && apt-get update \
+    && apt-get install -y google-chrome-stable \
+    && rm -rf /var/lib/apt/lists/*
 
-# Set the working directory in the container to /app
+# Install ChromeDriver
+RUN CHROME_DRIVER_VERSION=$(curl -sS chromedriver.storage.googleapis.com/LATEST_RELEASE) && \
+    wget -O /tmp/chromedriver.zip https://chromedriver.storage.googleapis.com/$CHROME_DRIVER_VERSION/chromedriver_linux64.zip && \
+    unzip /tmp/chromedriver.zip chromedriver -d /usr/local/bin/ && \
+    rm /tmp/chromedriver.zip && \
+    chmod +x /usr/local/bin/chromedriver
+
+# Create app user
+RUN useradd -r -m -u 1001 -s /bin/bash appuser
+
+# Set working directory
 WORKDIR /app
 
-# Copy the pom.xml file from your source code into the /app directory in the container
-COPY pom.xml .
+# Copy application files
+COPY target/*.jar app.jar
+COPY drivers/ ./drivers/
+COPY extensions/ ./extensions/
 
-# Download project dependencies. This layer is recreated only when pom.xml changes which helps to cache dependencies
-RUN mvn dependency:go-offline -B
+# Change ownership
+RUN chown -R appuser:appuser /app
 
-# Copy the rest of your source code into the /app directory in the container
-COPY src /app/src
+# Switch to non-root user
+USER appuser
 
-# Build the project and clean up Maven cache
-RUN mvn package
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8080/actuator/health || exit 1
 
-# Use Tomcat 9.0.50 as the base image for the runtime stage
-FROM tomcat:10.1.24-jre21-temurin-jammy
+# Expose port
+EXPOSE 8080
 
-# Remove the default Tomcat applications
-RUN rm -rf /usr/local/tomcat/webapps/*
-
-# Copy the WAR file from the build stage into the Tomcat webapps directory
-COPY --from=build /app/target/*.war /usr/local/tomcat/webapps/ROOT.war
-
-# Expose port 8500 for the application
-EXPOSE 8500
-
-# Start TomcatCMD ["catalina.sh", "run"]
+# Run the application
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]

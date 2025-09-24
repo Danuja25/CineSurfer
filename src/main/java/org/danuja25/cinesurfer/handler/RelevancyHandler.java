@@ -1,5 +1,13 @@
 package org.danuja25.cinesurfer.handler;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
 import org.danuja25.cinesurfer.dataaccess.model.relevancy.RelevancyEntity;
 import org.danuja25.cinesurfer.dataaccess.model.relevancy.RelevancyRepository;
@@ -10,28 +18,35 @@ import org.danuja25.cinesurfer.mapper.RelevancyMapper;
 import org.danuja25.cinesurfer.relevancy.MovieRelevancyService;
 import org.mapstruct.factory.Mappers;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RelevancyHandler {
 
-    @Autowired
-    private RelevancyRepository relevancyRepository;
+    private final RelevancyRepository relevancyRepository;
+    private final FlixRepository flixRepository;
+    private final MovieRelevancyService relevancyService;
+    private final ApplicationContext applicationContext;
+    private final FlixMapper flixMapper;
+    private final RelevancyMapper relevancyMapper;
+    private final AtomicReference<List<Flix>> comparisonCache = new AtomicReference<>();
 
     @Autowired
-    private FlixRepository flixRepository;
-    private FlixMapper flixMapper;
-
-    @Autowired
-    private MovieRelevancyService relevancyService;
-    private RelevancyMapper relevancyMapper;
-
-    public RelevancyHandler() {
+    public RelevancyHandler(RelevancyRepository relevancyRepository,
+                            FlixRepository flixRepository,
+                            MovieRelevancyService relevancyService,
+                            ApplicationContext applicationContext) {
+        this.relevancyRepository = relevancyRepository;
+        this.flixRepository = flixRepository;
+        this.relevancyService = relevancyService;
+        this.applicationContext = applicationContext;
         this.flixMapper = Mappers.getMapper(FlixMapper.class);
         this.relevancyMapper = Mappers.getMapper(RelevancyMapper.class);
     }
@@ -79,38 +94,77 @@ public class RelevancyHandler {
                 });
     }
 
+    @Transactional
     public void calculateRelevancies() {
-        var firstEntities = flixRepository.findAllWithoutPosterAndCast()
-                .stream()
-                .filter(Objects::nonNull)
-                .map(flixMapper::daoToDtoWithoutPosterAndCast)
-                .toList();
-        var secondEntities = flixRepository.findAllWithoutPosterAndCast()
-                .stream()
-                .filter(Objects::nonNull)
-                .map(flixMapper::daoToDtoWithoutPosterAndCast)
-                .toList();
-
-        firstEntities
-                .forEach(flix -> {
-                    System.out.printf("Calculating relevancy scores for %s%n", flix.getName());
-                    var flixRelevancies = secondEntities.stream()
-                            .map(f -> {
-                                var score = relevancyService.calculateRelevancySymmetric(flix, f);
-                                return new Relevancy(null, flix, f, score);
-                            })
-                            .map(relevancyMapper::dtoToDao)
-                            .toList();
-                    relevancyRepository.saveAll(flixRelevancies);
-                    try {
-                        Thread.sleep(1000);
-                    } catch (InterruptedException ie) {
-                        Thread.currentThread().interrupt();
-                    }
-                });
+        int batchSize = 100;
+        int processed = 0;
+        List<CompletableFuture<Void>> futures = new ArrayList<>();
+        Page<FlixEntity> flixPage;
+        do {
+            Pageable pageable = PageRequest.of(processed / Math.max(batchSize, 1), batchSize);
+            flixPage = flixRepository.findAllWithoutPosterAndCast(pageable);
+            List<Flix> currentBatch = flixPage.getContent().stream()
+                    .filter(Objects::nonNull)
+                    .map(flixMapper::daoToDtoWithoutPosterAndCast)
+                    .toList();
+            if (!currentBatch.isEmpty()) {
+                futures.add(self().processBatch(currentBatch));
+                processed += currentBatch.size();
+            }
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        } while (flixPage.hasNext());
+        CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
     }
 
     public record RecommendationDto(Flix flix, double score) {
     }
 
+    private List<Flix> getAllFlixesForComparison() {
+        List<Flix> cached = comparisonCache.get();
+        if (cached != null) {
+            return cached;
+        }
+        synchronized (comparisonCache) {
+            List<Flix> current = comparisonCache.get();
+            if (current == null) {
+                current = flixRepository.findAllWithoutPosterAndCast().stream()
+                        .filter(Objects::nonNull)
+                        .map(flixMapper::daoToDtoWithoutPosterAndCast)
+                        .toList();
+                comparisonCache.set(Collections.unmodifiableList(current));
+            }
+            return comparisonCache.get();
+        }
+    }
+
+    @Async
+    public CompletableFuture<Void> processBatch(List<Flix> batch) {
+        List<RelevancyEntity> relevancies = new ArrayList<>();
+        List<Flix> comparisons = getAllFlixesForComparison();
+        for (Flix flix : batch) {
+            for (Flix comparison : comparisons) {
+                if (!Objects.equals(flix.getId(), comparison.getId())) {
+                    double score = relevancyService.calculateRelevancySymmetric(flix, comparison);
+                    relevancies.add(createRelevancyEntity(flix, comparison, score));
+                }
+            }
+        }
+        if (!relevancies.isEmpty()) {
+            relevancyRepository.saveAll(relevancies);
+        }
+        return CompletableFuture.completedFuture(null);
+    }
+
+    private RelevancyEntity createRelevancyEntity(Flix flix, Flix comparison, double score) {
+        return relevancyMapper.dtoToDao(new Relevancy(null, flix, comparison, score));
+    }
+
+    private RelevancyHandler self() {
+        return applicationContext.getBean(RelevancyHandler.class);
+    }
 }

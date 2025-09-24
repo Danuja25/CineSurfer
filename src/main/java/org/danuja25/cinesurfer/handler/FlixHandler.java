@@ -18,6 +18,8 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import static java.util.Objects.nonNull;
 
@@ -39,8 +41,14 @@ public class FlixHandler {
         return flixMapper.daoToDto(flixRepository.findByName(name));
     }
 
+    @Deprecated
     public List<Flix> getAllFlixes() {
-        return flixRepository.findAll().stream().map(flixMapper::daoToDto).toList();
+        LOGGER.warn("getAllFlixes() is deprecated. Use paginated version instead.");
+        return getAllFlixes(PageRequest.of(0, 50)).getContent();
+    }
+
+    public Page<Flix> getAllFlixes(Pageable pageable) {
+        return flixRepository.findAll(pageable).map(flixMapper::daoToDto);
     }
 
     public List<FlixEntity> getAllFlixEntities() {
@@ -57,6 +65,10 @@ public class FlixHandler {
                 .filter(Objects::nonNull)
                 .map(flixMapper::daoToDtoWithoutPosterAndCast)
                 .toList();
+    }
+
+    public Stream<Flix> streamAllFlixes() {
+        return flixRepository.findAll().stream().map(flixMapper::daoToDto);
     }
 
     public List<Flix> getFlixes(FlixSearchParams params) {
@@ -81,7 +93,7 @@ public class FlixHandler {
                 .toList();
     }
 
-    public void addFlix(Flix flix) {
+    public Flix addFlix(Flix flix) {
         FlixEntity flixEntity = flixMapper.dtoToDao(flix);
         PosterEntity poster = flixEntity.getPoster();
         if (poster != null) {
@@ -92,11 +104,12 @@ public class FlixHandler {
                 flixEntity.setPoster(null);
             }
         }
-        flixRepository.save(flixEntity);
+        FlixEntity saved = flixRepository.save(flixEntity);
+        return flixMapper.daoToDto(saved);
     }
 
-    public void updateFlix(long id, Flix flix) {
-        flixRepository.findById(id).ifPresent(existing -> {
+    public Optional<Flix> updateFlix(long id, Flix flix) {
+        return flixRepository.findById(id).map(existing -> {
             FlixEntity updated = flixMapper.dtoToDao(flix);
             updated.setId(existing.getId());
             PosterEntity poster = updated.getPoster();
@@ -108,7 +121,8 @@ public class FlixHandler {
                     updated.setPoster(null);
                 }
             }
-            flixRepository.save(updated);
+            FlixEntity saved = flixRepository.save(updated);
+            return flixMapper.daoToDto(saved);
         });
     }
 

@@ -53,6 +53,13 @@ public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
     @Query("""
          select f
          from FlixEntity f
+         """)
+    @EntityGraph(value = "flixWithoutPosterAndCast", type = EntityGraph.EntityGraphType.FETCH)
+    Page<FlixEntity> findAllWithoutPosterAndCast(Pageable pageable);
+
+    @Query("""
+         select f
+         from FlixEntity f
          where f.imdbId is null
          """)
     @EntityGraph(value = "flixWithoutPosterAndCast", type = EntityGraph.EntityGraphType.FETCH)

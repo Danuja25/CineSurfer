@@ -1,61 +1,109 @@
 version: '3.8'
-services:
-  # The CineSurfer Application Service
-#  cinesurfer-app:
-#    build: . # Build the image from the Dockerfile in the current directory
-#    ports:
-#      - "8080:8080" # Map port 8080 on the host to 8080 in the container
-#    depends_on:
-#      cinesurfer-db:
-#        condition: service_healthy # Wait for the DB to be healthy before starting
-#    environment:
-#      # Pass database connection details as environment variables
-#      - SPRING_DATASOURCE_URL=jdbc:mysql://cinesurfer-db:3306/cinesurfer?useSSL=false&allowPublicKeyRetrieval=true
-#      - SPRING_DATASOURCE_USERNAME=root
-#      - SPRING_DATASOURCE_PASSWORD=root
-#      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
-#
-#  # The MySQL Database Service
-#  cinesurfer-db:
-#    image: mysql:8.0
-#    ports:
-#      - "3306:3306" # Map port 3306 for direct database access if needed
-#    environment:
-#      MYSQL_DATABASE: cinesurfer
-#      MYSQL_ROOT_PASSWORD: root
-#      MYSQL_USER: root
-#      MYSQL_PASSWORD: root
-#    healthcheck:
-#      # This command checks if the database is ready to accept connections
-#      test: [ "CMD", "mysqladmin" ,"ping", "-h", "localhost", "-u", "root", "-p'root'" ]
-#      interval: 10s
-#      timeout: 20s
-#      retries: 10
-#    volumes:
-#      - cinesurfer-mysql-data:/var/lib/mysql
 
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
-    restart: unless-stopped
+services:
+  app:
+    build: .
+    container_name: cinesurfer-app
     ports:
-      - "11434:11434"
-    volumes:
-      - ollama:/root/.ollama
+      - "8080:8080"
     environment:
-      # Keep models “warm” in RAM after use (adjust as you like)
-      - OLLAMA_KEEP_ALIVE=30m
-      # Only needed if a web frontend will call Ollama directly:
-      # - OLLAMA_ORIGINS=http://localhost:3000,http://localhost:5173
-    # ===== GPU (optional) =====
-    # Enable this block only if you have an NVIDIA GPU + drivers + NVIDIA Container Toolkit installed.
-    # On Docker Desktop: Settings → Resources → GPU: enable it.
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - capabilities: ["gpu"]
+      - SPRING_PROFILES_ACTIVE=prod
+      - DATABASE_URL=jdbc:postgresql://postgres:5432/cinesurfer
+      - DATABASE_USERNAME=cinesurfer_user
+      - DATABASE_PASSWORD=secure_password
+      - REDIS_HOST=redis
+      - CHROME_DRIVER_PATH=/usr/local/bin/chromedriver
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./logs:/var/log/cinesurfer
+      - /path/to/movies:/mnt/movies:ro
+      - /path/to/series:/mnt/series:ro
+    restart: unless-stopped
+    networks:
+      - cinesurfer-network
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: cinesurfer-postgres
+    environment:
+      - POSTGRES_DB=cinesurfer
+      - POSTGRES_USER=cinesurfer_user
+      - POSTGRES_PASSWORD=secure_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    networks:
+      - cinesurfer-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: cinesurfer-redis
+    command: redis-server --appendonly yes --requirepass redis_password
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    networks:
+      - cinesurfer-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: cinesurfer-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+    networks:
+      - cinesurfer-network
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: cinesurfer-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+    restart: unless-stopped
+    networks:
+      - cinesurfer-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: cinesurfer-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+    restart: unless-stopped
+    networks:
+      - cinesurfer-network
 
 volumes:
-#  cinesurfer-mysql-data: # Persists database data
-  ollama:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  cinesurfer-network:
+    driver: bridge
