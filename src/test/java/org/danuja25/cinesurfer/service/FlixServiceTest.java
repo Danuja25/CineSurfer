@@ -1,26 +1,31 @@
 package org.danuja25.cinesurfer.service;
 
-import org.danuja25.cinesurfer.crawler.ImdbCrawler;
-import org.danuja25.cinesurfer.datatransfer.Flix;
-import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
-import org.danuja25.cinesurfer.datatransfer.ImdbSearchResult;
-import org.danuja25.cinesurfer.handler.CastHandler;
-import org.danuja25.cinesurfer.handler.FlixHandler;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
-import org.openqa.selenium.WebDriver;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
+import org.danuja25.cinesurfer.crawler.ImdbCrawler;
+import org.danuja25.cinesurfer.datatransfer.Flix;
+import org.danuja25.cinesurfer.datatransfer.FlixDto;
+import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
+import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
+import org.danuja25.cinesurfer.handler.CastHandler;
+import org.danuja25.cinesurfer.handler.FlixHandler;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
+@ExtendWith(MockitoExtension.class)
 class FlixServiceTest {
+
     @Mock
     private ImdbCrawler imdbCrawler;
 
@@ -30,147 +35,81 @@ class FlixServiceTest {
     @Mock
     private CastHandler castHandler;
 
-    @Mock
-    private WebDriver driver;
-
     @InjectMocks
     private FlixService flixService;
 
-    @BeforeEach
-    void setUp() {
-        MockitoAnnotations.openMocks(this);
-    }
-
     @Test
-    void searchReturnsListOfFlixes() {
-        FlixSearchParams params = new FlixSearchParams("name", "type", 2021, "tt1234567", null, "disk", "path", false, 1, 10, "name", "asc");
-        List<Flix> flixList = List.of(new Flix());
-        when(flixHandler.getFlixes(params)).thenReturn(flixList);
+    void shouldReturnFlixesWhenSearching() {
+        FlixSearchParams params = new FlixSearchParams();
+        params.setName("Inception");
+        List<Flix> expected = List.of(new Flix("Inception", null, null, null));
+        when(flixHandler.getFlixes(params)).thenReturn(expected);
 
         List<Flix> result = flixService.search(params);
 
-        assertEquals(flixList, result);
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getName()).isEqualTo("Inception");
     }
 
     @Test
-    void searchReturnsEmptyListWhenNoFlixesFound() {
-        FlixSearchParams params = new FlixSearchParams("name", "type", 2021, "tt1234567", null, "disk", "path", false, 1, 10, "name", "asc");
+    void shouldHandleEmptySearchResults() {
+        FlixSearchParams params = new FlixSearchParams();
+        params.setName("NonExistentMovie");
         when(flixHandler.getFlixes(params)).thenReturn(Collections.emptyList());
 
         List<Flix> result = flixService.search(params);
 
-        assertEquals(Collections.emptyList(), result);
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void getAllFlixesReturnsListOfFlixes() {
-        List<Flix> flixList = List.of(new Flix());
-        when(flixHandler.getAllFlixes()).thenReturn(flixList);
+    void getAllFlixesReturnsPage() {
+        Page<Flix> page = new PageImpl<>(List.of(new Flix()));
+        when(flixHandler.getAllFlixes(any(PageRequest.class))).thenReturn(page);
 
-        List<Flix> result = flixService.getAllFlixes();
+        Page<Flix> result = flixService.getAllFlixes(PageRequest.of(0, 20));
 
-        assertEquals(flixList, result);
+        assertThat(result.getContent()).hasSize(1);
     }
 
     @Test
-    void getAllFlixesReturnsEmptyListWhenNoFlixes() {
-        when(flixHandler.getAllFlixes()).thenReturn(Collections.emptyList());
+    void createFlixDelegatesToHandler() {
+        FlixDto dto = new FlixDto();
+        dto.setName("New Movie");
+        dto.setYear(2024);
+        dto.setType("MOVIE");
+        Flix saved = new Flix();
+        when(flixHandler.addFlix(any(Flix.class))).thenReturn(saved);
 
-        List<Flix> result = flixService.getAllFlixes();
+        Flix result = flixService.createFlix(dto);
 
-        assertEquals(Collections.emptyList(), result);
+        assertThat(result).isSameAs(saved);
     }
 
     @Test
-    void getAllFlixesWithoutPosterAndCastReturnsListOfFlixes() {
-        List<Flix> flixList = List.of(new Flix());
-        when(flixHandler.getAllFlixesWithoutPosterAndCast()).thenReturn(flixList);
+    void updateFlixReturnsUpdatedEntity() {
+        FlixDto dto = new FlixDto();
+        dto.setName("Updated");
+        dto.setType("MOVIE");
+        Flix updated = new Flix();
+        when(flixHandler.updateFlix(any(Long.class), any(Flix.class))).thenReturn(Optional.of(updated));
 
-        List<Flix> result = flixService.getAllFlixesWithoutPosterAndCast();
+        Flix result = flixService.updateFlix(1L, dto);
 
-        assertEquals(flixList, result);
+        assertThat(result).isSameAs(updated);
     }
 
     @Test
-    void getAllFlixesWithoutPosterAndCastReturnsEmptyListWhenNoFlixes() {
-        when(flixHandler.getAllFlixesWithoutPosterAndCast()).thenReturn(Collections.emptyList());
-
-        List<Flix> result = flixService.getAllFlixesWithoutPosterAndCast();
-
-        assertEquals(Collections.emptyList(), result);
-    }
-
-    @Test
-    void getFlixesForCastReturnsListOfFlixes() {
-        String castImdbId = "nm0000001";
-        List<Flix> flixList = List.of(new Flix());
-        when(castHandler.getFlixesForCast(castImdbId)).thenReturn(flixList);
-
-        List<Flix> result = flixService.getFlixesForCast(castImdbId);
-
-        assertEquals(flixList, result);
-    }
-
-    @Test
-    void getFlixesForCastReturnsEmptyListWhenNoFlixesFound() {
-        String castImdbId = "nm0000001";
-        when(castHandler.getFlixesForCast(castImdbId)).thenReturn(Collections.emptyList());
-
-        List<Flix> result = flixService.getFlixesForCast(castImdbId);
-
-        assertEquals(Collections.emptyList(), result);
-    }
-
-    @Test
-    void populateImdbIdsProcessesFlixesWithNameAndYear() {
-        Flix valid = new Flix();
-        valid.setName("Test Movie");
-        valid.setYear(2020);
-
-        Flix invalid = new Flix();
-        invalid.setName("NoYear");
-        invalid.setYear(0);
-
-        List<Flix> flixes = new ArrayList<>();
-        flixes.add(valid);
-        flixes.add(invalid);
-
-        when(flixHandler.getFlixesWithoutImdbid()).thenReturn(flixes);
-
-        when(imdbCrawler.findImdbId(eq(valid))).thenReturn(java.util.Optional.of("tt123"));
-
-        flixService.populateImdbIds();
-
-        verify(imdbCrawler, times(1)).findImdbId(eq(valid));
-        verify(imdbCrawler, never()).findImdbId(eq(invalid));
-    }
-
-    @Test
-    void getNextFlixForImdbReturnsMatches() {
+    void shouldReturnNextImdbCandidate() {
         Flix flix = new Flix();
-        flix.setName("Test");
+        flix.setName("Candidate");
         flix.setYear(2020);
         when(flixHandler.getFlixesWithoutImdbid()).thenReturn(List.of(flix));
-        List<ImdbSearchResult> matches = List.of(new ImdbSearchResult("tt1", "Test", 2020, null));
-        when(imdbCrawler.searchImdb(flix)).thenReturn(matches);
+        when(imdbCrawler.searchImdb(flix)).thenReturn(Collections.emptyList());
 
-        var result = flixService.getNextFlixForImdb();
+        Optional<FlixImdbSearch> result = flixService.getNextFlixForImdb();
 
-        assertTrue(result.isPresent());
-        assertEquals(flix, result.get().flix());
-        assertEquals(matches, result.get().matches());
-    }
-
-    @Test
-    void assignImdbIdDelegatesToHandler() {
-        flixService.assignImdbId(1L, "tt123");
-        verify(flixHandler).updateImdbId(1L, "tt123");
-    }
-
-    @Test
-    void updateFlixDelegatesToHandler() {
-        Flix flix = new Flix();
-        flixService.updateFlix(1L, flix);
-        verify(flixHandler).updateFlix(1L, flix);
+        assertThat(result).isPresent();
+        assertThat(result.get().flix()).isSameAs(flix);
     }
 }

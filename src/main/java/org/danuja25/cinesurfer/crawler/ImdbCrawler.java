@@ -1,37 +1,53 @@
 package org.danuja25.cinesurfer.crawler;
 
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
 import org.danuja25.cinesurfer.dataaccess.model.tag.TagRepository;
 import org.danuja25.cinesurfer.datatransfer.CastMember;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.ImdbSearchResult;
+import org.danuja25.cinesurfer.exception.CineSurferExceptions.ImdbServiceException;
+import org.danuja25.cinesurfer.exception.CineSurferExceptions.RateLimitExceededException;
 import org.danuja25.cinesurfer.handler.CastHandler;
+import org.danuja25.cinesurfer.metrics.FlixMetrics;
+import org.danuja25.cinesurfer.service.RateLimitingService;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
-
-import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
 
 import static java.util.Objects.isNull;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
 @Service
 public class ImdbCrawler {
-    private static final String FLIX_PAGE = "https://www.imdb.com/title/";
-    @Autowired
-    private final CastHandler castHandler;
-    @Autowired
-    private final TagRepository tagRepository;
 
-    public ImdbCrawler(CastHandler castHandler, TagRepository tagRepository) {
+    private static final String FLIX_PAGE = "https://www.imdb.com/title/";
+    private static final Logger LOGGER = LoggerFactory.getLogger(ImdbCrawler.class);
+
+    private final CastHandler castHandler;
+    private final TagRepository tagRepository;
+    private final RateLimitingService rateLimitingService;
+    private final FlixMetrics flixMetrics;
+
+    public ImdbCrawler(CastHandler castHandler, TagRepository tagRepository,
+                       RateLimitingService rateLimitingService, FlixMetrics flixMetrics) {
         this.castHandler = castHandler;
         this.tagRepository = tagRepository;
+        this.rateLimitingService = rateLimitingService;
+        this.flixMetrics = flixMetrics;
     }
 
     /**
@@ -47,14 +63,19 @@ public class ImdbCrawler {
      * @param flix flix whose IMDb id should be looked up
      * @return optional IMDb id if a matching result was found
      */
+    @Cacheable(value = "imdb-search", key = "#flix.name + ':' + #flix.year")
     public Optional<String> findImdbId(Flix flix) {
+        if (!rateLimitingService.tryConsume("imdb.com")) {
+            throw new RateLimitExceededException("IMDb rate limit exceeded");
+        }
         String year = String.valueOf(flix.getYear());
+        var sample = flixMetrics.startImdbLookupTimer();
         try {
             String query = URLEncoder.encode(flix.getName(), StandardCharsets.UTF_8);
             String url = String.format(
                     "https://www.imdb.com/search/title/?title=%s&release_date=%s-01-01,%s-12-31",
                     query, year, year);
-            System.out.println("Searching for " + url);
+            LOGGER.debug("Searching IMDb for {} ({})", flix.getName(), year);
             Document doc = Jsoup.connect(url).get();
             for (Element item : doc.select("li.ipc-metadata-list-summary-item")) {
                 String title = item.selectFirst("h3").text().replaceFirst("^\\d+\\.\\s*", "").replaceAll("[^a-zA-Z0-9 ]+","").trim();
@@ -68,8 +89,11 @@ public class ImdbCrawler {
                     }
                 }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (IOException e) {
+            LOGGER.error("Failed to fetch IMDb data for {}", flix.getName(), e);
+            throw new ImdbServiceException("IMDb service unavailable", e);
+        } finally {
+            flixMetrics.recordImdbLookup(sample);
         }
         return Optional.empty();
     }
@@ -137,9 +161,10 @@ public class ImdbCrawler {
      *
      * @param flix flix whose cast and tags should be looked up
      */
-    public void fillCastAndTags(Flix flix) {
+    @Cacheable(value = "imdb-cast-tags", key = "#flix.imdbId", unless = "#flix.imdbId == null")
+    public Flix fillCastAndTags(Flix flix) {
         if (flix == null || flix.getImdbId() == null || flix.getImdbId().isBlank()) {
-            return;
+            return flix;
         }
 
         // --- Cast members ---
@@ -151,7 +176,7 @@ public class ImdbCrawler {
                     String name = actorLink.text();
                     String castId = extractCastId(actorLink.attr("href"));
                     if(isBlank(castId)) {
-                        System.out.println("Cast ID is blank for " + flix.getName());
+                        LOGGER.warn("Cast ID is blank for {}", flix.getName());
                         continue;
                     }
                     CastMember member = castHandler.getCastMember(castId);
@@ -161,10 +186,9 @@ public class ImdbCrawler {
                     member.flixSet().add(flix);
                     cast.add(member);
                 }
-                System.out.println("Cast set for " + flix.getName());
                 flix.setCast(cast);
             } catch (Exception e) {
-                e.printStackTrace();
+                LOGGER.error("Unable to populate cast for {}", flix.getName(), e);
             }
         }
 
@@ -181,9 +205,10 @@ public class ImdbCrawler {
                 }
                 flix.setTags(tags);
             } catch (Exception e) {
-                e.printStackTrace();
+                LOGGER.error("Unable to populate tags for {}", flix.getName(), e);
             }
         }
+        return flix;
     }
 
     private static String extractImdbId(final String link) {

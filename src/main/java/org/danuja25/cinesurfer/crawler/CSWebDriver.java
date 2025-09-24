@@ -1,38 +1,52 @@
 package org.danuja25.cinesurfer.crawler;
 
+import java.io.File;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
+import org.danuja25.cinesurfer.config.WebDriverConfig;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.springframework.stereotype.Component;
 
-import java.io.File;
-
+@Component
 public class CSWebDriver {
-    ChromeDriver driver;
 
-    private CSWebDriver() {
-        initialize();
-    }
+    private final WebDriverConfig config;
+    private final AtomicReference<ChromeDriver> driverRef = new AtomicReference<>();
 
-    /**
-     * Lazy initialization of WebDriver instance. This is thread-safe and lazy loaded.
-     */
-    private static class LazyHolder {
-        private static final CSWebDriver INSTANCE = new CSWebDriver();
-    }
-
-    public static CSWebDriver getInstance() {
-        return LazyHolder.INSTANCE;
+    public CSWebDriver(WebDriverConfig config) {
+        this.config = config;
     }
 
     public ChromeDriver getDriver() {
-        return driver;
+        ChromeDriver existing = driverRef.get();
+        if (existing != null) {
+            return existing;
+        }
+        synchronized (driverRef) {
+            ChromeDriver driver = driverRef.get();
+            if (driver == null) {
+                driver = initialize();
+                driverRef.set(driver);
+            }
+            return Objects.requireNonNull(driverRef.get());
+        }
     }
 
-    private void initialize() {
-        System.setProperty("webdriver.chrome.driver","C:\\Users\\DJ\\Documents\\CineSurfer\\chromedriver-win64\\chromedriver.exe");
+    private ChromeDriver initialize() {
+        if (config.getChromeDriverPath() != null && !config.getChromeDriverPath().isBlank()) {
+            System.setProperty("webdriver.chrome.driver", config.getChromeDriverPath());
+        }
         ChromeOptions options = new ChromeOptions();
-//        options.addExtensions(new File("C:\\Users\\danuj\\Documents\\CineSurfer\\Extensions\\2.0.9_0.crx"));
-        options.addExtensions(new File("C:\\Users\\DJ\\Documents\\CineSurfer\\Extensions\\3.17.1_0.crx"));
-        options.addArguments("--remote-allow-origins=*");
-        driver = new ChromeDriver(options);
+        if (config.getChromeOptions() != null) {
+            config.getChromeOptions().forEach(options::addArguments);
+        }
+        if (config.getExtensionPath() != null && !config.getExtensionPath().isBlank()) {
+            File extension = new File(config.getExtensionPath());
+            if (extension.exists()) {
+                options.addExtensions(extension);
+            }
+        }
+        return new ChromeDriver(options);
     }
 }
