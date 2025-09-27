@@ -1,5 +1,6 @@
 package org.danuja25.cinesurfer.web;
 
+import org.danuja25.cinesurfer.config.TestSecurityConfig;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.handler.RelevancyHandler;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -22,6 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(RecommendationController.class)
+@Import(TestSecurityConfig.class)  // Import the test security configuration
 @TestPropertySource(properties = "embeddings.glove.filename=embeddings/test.vec")
 public class RecommendationControllerTest {
 
