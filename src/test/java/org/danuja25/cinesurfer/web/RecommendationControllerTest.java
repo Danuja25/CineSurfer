@@ -49,7 +49,6 @@ public class RecommendationControllerTest {
                 .thenReturn(List.of(recommendation(high, 0.9), recommendation(medium, 0.6)));
 
         mockMvc.perform(get("/api/recommendations/{id}/similar", 1)
-                        .param("sym", "true")
                         .param("minScore", "0.3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
@@ -65,7 +64,6 @@ public class RecommendationControllerTest {
                 .thenReturn(List.of(recommendation(high, 0.8)));
 
         mockMvc.perform(get("/api/recommendations/{id}/similar", 1)
-                        .param("sym", "true")
                         .param("minScore", "0.0")
                         .param("limit", "1"))
                 .andExpect(status().isOk())

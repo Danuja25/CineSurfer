@@ -1,6 +1,11 @@
 package org.danuja25.cinesurfer.service;
 
-import org.danuja25.cinesurfer.controller.Flixcontroller;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.danuja25.cinesurfer.controller.FlixController;
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
+import org.danuja25.cinesurfer.datatransfer.FlixDto;
+import org.danuja25.cinesurfer.datatransfer.FlixType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -8,6 +13,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 
 import static org.mockito.Mockito.verify;
@@ -19,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = Flixcontroller.class)
+@WebMvcTest(controllers = FlixController.class)
 @AutoConfigureMockMvc(addFilters = false)
 public class FlixControllerTest {
 
@@ -31,6 +37,25 @@ public class FlixControllerTest {
 
     @MockBean
     private MapperService mapperService; // Just to address the mapper in application class
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private FlixDto first;
+
+    @BeforeEach
+    void setUp() {
+        first = new FlixDto();
+        first.setName("Test Movie 1");
+        first.setType(String.valueOf(FlixType.MOVIE));
+        first.setYear(2020);
+
+        FlixEntity second = new FlixEntity();
+        second.setName("Test Movie 2");
+        second.setType(FlixType.MOVIE);
+        second.setYear(2021);
+        second.setDisk("disk");
+        second.setPath("/movies/test2");
+        second.setSize(BigDecimal.TEN);
+    }
 
     @Test
     public void searchByCastInvokesService() throws Exception {
@@ -48,7 +73,7 @@ public class FlixControllerTest {
         long id = 1L;
         mockMvc.perform(put("/v1/flix/" + id)
                         .contentType(APPLICATION_JSON)
-                        .content("{}"))
+                        .content(objectMapper.writeValueAsString(first)))
                .andExpect(status().isOk());
 
         verify(flixService).updateFlix(eq(id), any());

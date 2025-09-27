@@ -52,13 +52,13 @@ class FlixHandlerTest {
         FlixEntity entity = new FlixEntity();
         entity.getCast().add(new org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity());
         entity.setPoster(new org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity());
-        when(flixRepository.findAll()).thenReturn(List.of(entity));
+        when(flixRepository.findAllWithoutPosterAndCast()).thenReturn(List.of(entity));
 
         var result = flixHandler.getAllFlixesWithoutPosterAndCast();
 
         assertEquals(1, result.size());
         assertEquals(0, result.get(0).getCast().size());
         assertNull(result.get(0).getPoster());
-        verify(flixRepository).findAll();
+        verify(flixRepository).findAllWithoutPosterAndCast();
     }
 }

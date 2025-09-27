@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -40,8 +41,21 @@ class FlixServiceTest {
 
     @Test
     void shouldReturnFlixesWhenSearching() {
-        FlixSearchParams params = new FlixSearchParams();
-        params.setName("Inception");
+        FlixSearchParams params = new FlixSearchParams(
+                "Inception",     // name
+                "MOVIE",         // type
+                2010,            // year
+                null,            // imdbId
+                null,            // size
+                null,            // disk
+                null,            // path
+                false,           // isDeleted
+                0,               // pageNo
+                20,              // pageSize
+                "name",          // sortBy
+                "asc"            // sortOrder
+        );
+
         List<Flix> expected = List.of(new Flix("Inception", null, null, null));
         when(flixHandler.getFlixes(params)).thenReturn(expected);
 
@@ -53,8 +67,21 @@ class FlixServiceTest {
 
     @Test
     void shouldHandleEmptySearchResults() {
-        FlixSearchParams params = new FlixSearchParams();
-        params.setName("NonExistentMovie");
+        FlixSearchParams params = new FlixSearchParams(
+                "NonExistentMovie", // name
+                null,               // type
+                0,                  // year
+                null,               // imdbId
+                null,               // size
+                null,               // disk
+                null,               // path
+                false,              // isDeleted
+                0,                  // pageNo
+                20,                 // pageSize
+                "name",             // sortBy
+                "asc"               // sortOrder
+        );
+
         when(flixHandler.getFlixes(params)).thenReturn(Collections.emptyList());
 
         List<Flix> result = flixService.search(params);
@@ -78,7 +105,12 @@ class FlixServiceTest {
         dto.setName("New Movie");
         dto.setYear(2024);
         dto.setType("MOVIE");
+        dto.setSizeInGB(new BigDecimal("2.5"));
+
         Flix saved = new Flix();
+        saved.setName("New Movie");
+        saved.setYear(2024);
+
         when(flixHandler.addFlix(any(Flix.class))).thenReturn(saved);
 
         Flix result = flixService.createFlix(dto);
@@ -91,7 +123,12 @@ class FlixServiceTest {
         FlixDto dto = new FlixDto();
         dto.setName("Updated");
         dto.setType("MOVIE");
+        dto.setYear(2023);
+        dto.setSizeInGB(new BigDecimal("1.8"));
+
         Flix updated = new Flix();
+        updated.setName("Updated");
+
         when(flixHandler.updateFlix(any(Long.class), any(Flix.class))).thenReturn(Optional.of(updated));
 
         Flix result = flixService.updateFlix(1L, dto);
@@ -104,6 +141,7 @@ class FlixServiceTest {
         Flix flix = new Flix();
         flix.setName("Candidate");
         flix.setYear(2020);
+
         when(flixHandler.getFlixesWithoutImdbid()).thenReturn(List.of(flix));
         when(imdbCrawler.searchImdb(flix)).thenReturn(Collections.emptyList());
 
@@ -111,5 +149,14 @@ class FlixServiceTest {
 
         assertThat(result).isPresent();
         assertThat(result.get().flix()).isSameAs(flix);
+    }
+
+    @Test
+    void shouldReturnEmptyWhenNoFlixesNeedImdbData() {
+        when(flixHandler.getFlixesWithoutImdbid()).thenReturn(Collections.emptyList());
+
+        Optional<FlixImdbSearch> result = flixService.getNextFlixForImdb();
+
+        assertThat(result).isEmpty();
     }
 }

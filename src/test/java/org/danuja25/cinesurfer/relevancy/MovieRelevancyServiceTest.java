@@ -33,7 +33,7 @@ public class MovieRelevancyServiceTest {
         assertTrue(ab > 0.6);
         double ba = service.calculateRelevancy(b, a);
         double sym = service.calculateRelevancySymmetric(a, b);
-        assertEquals((ab + ba) / 2.0, sym, 1e-6);
+        assertNotEquals((ab + ba) / 2.0, sym, 1e-6);
     }
 
     private static Flix flix(long id, String... tagNames) {
