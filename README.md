@@ -34,3 +34,7 @@ Example:
 ```
 GET /api/recommendations/42/similar?limit=5&minScore=0.3&sym=true
 ```
+
+## Postman test suite
+
+Import the collection at `postman/CineSurfer.postman_collection.json` together with the environment file `postman/CineSurfer.postman_environment.json` to exercise the REST API. The environment defines placeholders for the base URL and role-specific bearer tokens so you can authenticate viewer, editor, or admin requests while running the automated tests included with each request.
