@@ -12,6 +12,8 @@ import jakarta.persistence.NamedAttributeNode;
 import jakarta.persistence.NamedEntityGraph;
 import jakarta.persistence.NamedSubgraph;
 
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 
 @NamedEntityGraph(
@@ -87,10 +89,10 @@ public class CastMemberEntity {
     }
 
     public Set<FlixEntity> getFlixSet() {
-        return flixSet;
+        return Collections.unmodifiableSet(flixSet);
     }
 
     public void setFlixSet(Set<FlixEntity> flixSet) {
-        this.flixSet = flixSet;
+        this.flixSet = new HashSet<>(flixSet);
     }
 }

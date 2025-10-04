@@ -3,6 +3,7 @@ package org.danuja25.cinesurfer.datatransfer;
 import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -105,19 +106,19 @@ public class Flix {
     }
 
     public Set<CastMember> getCast() {
-        return cast;
+        return Collections.unmodifiableSet(cast);
     }
 
     public void setCast(Set<CastMember> cast) {
-        this.cast = cast;
+        this.cast = new HashSet<>(cast);
     }
 
     public Set<Tag> getTags() {
-        return tags;
+        return Collections.unmodifiableSet(tags);
     }
 
     public void setTags(Set<Tag> tags) {
-        this.tags = tags;
+        this.tags = new HashSet<>(tags);
     }
 
     public int getRating() {

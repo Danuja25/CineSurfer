@@ -12,6 +12,7 @@ import org.danuja25.cinesurfer.datatransfer.FlixType;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -141,11 +142,11 @@ public class FlixEntity implements Serializable {
     }
 
     public Set<CastMemberEntity> getCast() {
-        return cast;
+        return Collections.unmodifiableSet(cast);
     }
 
     public void setCast(Set<CastMemberEntity> cast) {
-        this.cast = cast;
+        this.cast = new HashSet<>(cast);
     }
 
     public PosterEntity getPoster() {
@@ -157,11 +158,11 @@ public class FlixEntity implements Serializable {
     }
 
     public Set<Tag> getTags() {
-        return tags;
+        return Collections.unmodifiableSet(tags);
     }
 
     public void setTags(Set<Tag> tags) {
-        this.tags = tags;
+        this.tags = new HashSet<>(tags);
     }
 
     public int getRating() {

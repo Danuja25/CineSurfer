@@ -1,7 +1,9 @@
 package org.danuja25.cinesurfer.handler;
 
+import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
+import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,8 +52,8 @@ class FlixHandlerTest {
     @Test
     void getAllFlixesWithoutPosterAndCastOmitsAssociations() {
         FlixEntity entity = new FlixEntity();
-        entity.getCast().add(new org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity());
-        entity.setPoster(new org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity());
+        entity.setCast(Collections.singleton(new CastMemberEntity()));
+        entity.setPoster(new PosterEntity());
         when(flixRepository.findAllWithoutPosterAndCast()).thenReturn(List.of(entity));
 
         var result = flixHandler.getAllFlixesWithoutPosterAndCast();

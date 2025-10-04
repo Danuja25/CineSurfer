@@ -6,6 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 
 @Entity
@@ -47,10 +49,10 @@ public class Tag {
     }
 
     public Set<FlixEntity> getFlixSet() {
-        return flixSet;
+        return Collections.unmodifiableSet(flixSet);
     }
 
     public void setFlixSet(Set<FlixEntity> flixSet) {
-        this.flixSet = flixSet;
+        this.flixSet = new HashSet<>(flixSet);
     }
 }

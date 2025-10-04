@@ -1,6 +1,7 @@
 package org.danuja25.cinesurfer.config;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -29,11 +30,13 @@ public class WebDriverConfig {
         this.extensionPath = extensionPath;
     }
 
+    // Fixed: Return an unmodifiable view of the list
     public List<String> getChromeOptions() {
-        return chromeOptions;
+        return Collections.unmodifiableList(chromeOptions);
     }
 
     public void setChromeOptions(List<String> chromeOptions) {
-        this.chromeOptions = chromeOptions;
+        // Create a defensive copy to prevent external modification
+        this.chromeOptions = new ArrayList<>(chromeOptions);
     }
 }
