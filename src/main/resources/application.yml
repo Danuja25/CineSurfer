@@ -4,9 +4,10 @@ spring:
   profiles:
     active: ${ACTIVE_PROFILE:dev}
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/cinesurfer}
-    username: ${DATABASE_USERNAME:cinesurfer_user}
-    password: ${DATABASE_PASSWORD:password}
+    url: ${DATABASE_URL:jdbc:mysql://localhost:3306/cinesurfer}
+    username: ${DATABASE_USERNAME:root}
+    password: ${DATABASE_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 20
       minimum-idle: 5
@@ -14,15 +15,19 @@ spring:
       max-lifetime: 600000
   jpa:
     hibernate:
-      ddl-auto: ${DDL_AUTO:validate}
+      ddl-auto: ${DDL_AUTO:update}
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
         jdbc:
           batch_size: 25
         order_inserts: true
         order_updates: true
+        session:
+          events:
+            log:
+              LOG_QUERIES_SLOWER_THAN_MS: 100
     show-sql: false
   flyway:
     enabled: true
@@ -99,9 +104,11 @@ app:
 
 logging:
   level:
+    root: ${ROOT_LOG_LEVEL:WARN}
     org.danuja25.cinesurfer: ${LOG_LEVEL:INFO}
     org.springframework.web: ${WEB_LOG_LEVEL:WARN}
     org.hibernate.SQL: ${SQL_LOG_LEVEL:WARN}
+    org.hibernate.SQL_SLOW: ${SQL_SLOW_LOG_LEVEL:INFO}
     org.springframework.security: ${SECURITY_LOG_LEVEL:WARN}
   pattern:
     console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"

@@ -15,19 +15,19 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
-      postgres:
-        image: postgres:15
+      mysql:
+        image: mysql:8.0
         env:
-          POSTGRES_PASSWORD: test
-          POSTGRES_USER: test
-          POSTGRES_DB: test
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: test
+          MYSQL_ROOT_HOST: '%'
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "mysqladmin ping -h localhost -proot"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
         ports:
-          - 5432:5432
+          - 3306:3306
 
     steps:
       - uses: actions/checkout@v4
@@ -48,9 +48,9 @@ jobs:
       - name: Run tests
         run: ./mvnw clean test
         env:
-          DATABASE_URL: jdbc:postgresql://localhost:5432/test
-          DATABASE_USERNAME: test
-          DATABASE_PASSWORD: test
+          DATABASE_URL: jdbc:mysql://localhost:3306/test
+          DATABASE_USERNAME: root
+          DATABASE_PASSWORD: root
 
       - name: Generate test report
         uses: dorny/test-reporter@v1

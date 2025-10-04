@@ -8,13 +8,13 @@ services:
       - "8080:8080"
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      - DATABASE_URL=jdbc:postgresql://postgres:5432/cinesurfer
-      - DATABASE_USERNAME=cinesurfer_user
-      - DATABASE_PASSWORD=secure_password
+      - DATABASE_URL=jdbc:mysql://mysql:3306/cinesurfer
+      - DATABASE_USERNAME=root
+      - DATABASE_PASSWORD=root
       - REDIS_HOST=redis
       - CHROME_DRIVER_PATH=/usr/local/bin/chromedriver
     depends_on:
-      - postgres
+      - mysql
       - redis
     volumes:
       - ./logs:/var/log/cinesurfer
@@ -24,18 +24,18 @@ services:
     networks:
       - cinesurfer-network
 
-  postgres:
-    image: postgres:15-alpine
-    container_name: cinesurfer-postgres
+  mysql:
+    image: mysql:8.0
+    container_name: cinesurfer-mysql
     environment:
-      - POSTGRES_DB=cinesurfer
-      - POSTGRES_USER=cinesurfer_user
-      - POSTGRES_PASSWORD=secure_password
+      - MYSQL_DATABASE=cinesurfer
+      - MYSQL_ROOT_PASSWORD=root
+    command: --default-authentication-plugin=mysql_native_password
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mysql_data:/var/lib/mysql
       - ./init-scripts:/docker-entrypoint-initdb.d
     ports:
-      - "5432:5432"
+      - "3306:3306"
     restart: unless-stopped
     networks:
       - cinesurfer-network
@@ -99,7 +99,7 @@ services:
       - cinesurfer-network
 
 volumes:
-  postgres_data:
+  mysql_data:
   redis_data:
   prometheus_data:
   grafana_data:
