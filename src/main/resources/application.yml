@@ -18,7 +18,7 @@ spring:
       ddl-auto: ${DDL_AUTO:update}
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQLDialect
+        dialect: org.hibernate.dialect.MySQL8Dialect
         format_sql: true
         jdbc:
           batch_size: 25
@@ -104,11 +104,12 @@ app:
 
 logging:
   level:
-    root: ${ROOT_LOG_LEVEL:WARN}
+    root: ${ROOT_LOG_LEVEL:INFO}
     org.danuja25.cinesurfer: ${LOG_LEVEL:INFO}
     org.springframework.web: ${WEB_LOG_LEVEL:WARN}
-    org.hibernate.SQL: ${SQL_LOG_LEVEL:WARN}
-    org.hibernate.SQL_SLOW: ${SQL_SLOW_LOG_LEVEL:INFO}
+    org.hibernate.SQL: ${SQL_LOG_LEVEL:ERROR}
+    org.hibernate.SQL_SLOW: INFO  # Keep this at INFO to see slow queries
+    org.hibernate.type.descriptor.sql.BasicBinder: ${SQL_BIND_LOG_LEVEL:WARN}
     org.springframework.security: ${SECURITY_LOG_LEVEL:WARN}
   pattern:
     console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"

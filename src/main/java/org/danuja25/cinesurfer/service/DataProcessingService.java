@@ -52,7 +52,6 @@ public class DataProcessingService {
                 deDuplicate(repositoryFlixes, newFlixes);
                 repositoryFlixes.addAll(newFlixes);
             }
-            imdbFacade.fillFlixData(newFlixes);
             dataEnrichmentService.enrichFlixData(newFlixes).join();
             flixHandler.saveAll(newFlixes);
             newFlixes.forEach(flix -> flixMetrics.incrementProcessedFlix());

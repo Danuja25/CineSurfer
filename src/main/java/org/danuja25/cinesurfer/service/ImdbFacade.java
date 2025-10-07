@@ -26,15 +26,15 @@ public class ImdbFacade {
         var unsuccessfulLinks = new ArrayList<String>();
         flixes.forEach(flix -> {
             System.out.println("Retrieving data for " + flix.getName());
-            if(StringUtils.isBlank(flix.getImdbId())) {
-                crawler.findImdbId(flix).ifPresentOrElse(flix::setImdbId, () -> unsuccessfulLinks.add(flix.getName()));
-            }
-            enrichFlixData(flix);
+            enrichFlixData(flix, unsuccessfulLinks);
         });
         unsuccessfulLinks.forEach(System.out::println);
     }
 
-    public boolean enrichFlixData(Flix flix) {
+    public boolean enrichFlixData(Flix flix, ArrayList<String> unsuccessfulLinks) {
+        if(StringUtils.isBlank(flix.getImdbId())) {
+            crawler.findImdbId(flix).ifPresentOrElse(flix::setImdbId, () -> unsuccessfulLinks.add(flix.getName()));
+        }
         if(StringUtils.isBlank(flix.getImdbId())) return false;
 
         crawler.fillCastAndTags(flix);

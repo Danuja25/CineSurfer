@@ -54,7 +54,8 @@ public class MapperService {
     }
 
     public void map() {
-        performMapping().join();
+        var result = performMapping().join();
+        LOGGER.info(result.message());
     }
 
     @Async
