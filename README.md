@@ -12,6 +12,9 @@ Requirements:
 Run:
 - mvn spring-boot:run
 
+Docker Compose:
+- `docker-compose up --build` now brings up the application together with supporting services (MySQL, Redis, Keycloak, Nginx, Prometheus, and Grafana). Keycloak is exposed at http://localhost:8081 for realm administration.
+
 API:
 - POST /api/chat
   {
