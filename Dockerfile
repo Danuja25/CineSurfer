@@ -27,6 +27,9 @@ RUN useradd -r -m -u 1001 -s /bin/bash appuser
 # Set working directory
 WORKDIR /app
 
+# Create directories if they don't exist
+RUN mkdir -p ./drivers ./extensions /var/log/cinesurfer
+
 # Copy application files
 COPY target/*.jar app.jar
 COPY drivers/ ./drivers/
@@ -39,11 +42,11 @@ RUN chown -R appuser:appuser /app
 USER appuser
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
     CMD curl -f http://localhost:8080/actuator/health || exit 1
 
 # Expose port
 EXPOSE 8080
 
-# Run the application
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
+# Run the application with proper memory settings
+ENTRYPOINT ["sh", "-c", "java ${JAVA_OPTS} -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -jar app.jar"]

@@ -29,19 +29,32 @@ public class FileSystemService {
     @Async
     public CompletableFuture<List<Flix>> scanFileSystem() {
         List<Flix> allFlixes = new ArrayList<>();
-        List<Character> drives = getDrivesToScan();
-        drives.parallelStream().forEach(drive -> {
-            try {
-                List<Flix> driveFlixes = scanDrive(drive + ":/");
-                synchronized (allFlixes) {
-                    allFlixes.addAll(driveFlixes);
+
+        // Check if we're using drive letters (Windows) or direct paths (Docker/Linux)
+        boolean usingDriveLetters = props.getStartDrive() != null
+                && !props.getStartDrive().isEmpty()
+                && props.getEndDrive() != null
+                && !props.getEndDrive().isEmpty();
+
+        if (usingDriveLetters) {
+            // Windows mode: scan drive letters
+            List<Character> drives = getDrivesToScan();
+            drives.parallelStream().forEach(drive -> {
+                try {
+                    List<Flix> driveFlixes = scanDrive(drive + ":/");
+                    synchronized (allFlixes) {
+                        allFlixes.addAll(driveFlixes);
+                    }
+                } catch (IOException e) {
+                    LOGGER.error("Failed to scan drive {}", drive, e);
                 }
-            } catch (IOException e) {
-                LOGGER.error("Failed to scan drive {}: {}", drive, e.getMessage());
-            }
-        });
+            });
+        }
+
+        // Always scan additional locations (works for both Windows and Docker)
         getAdditionalLocations().parallelStream().forEach(location -> {
             try {
+                LOGGER.info("Scanning location: {}", location);
                 List<Flix> locationFlixes = fileService.listFiles(location);
                 synchronized (allFlixes) {
                     allFlixes.addAll(locationFlixes);
@@ -50,6 +63,8 @@ public class FileSystemService {
                 LOGGER.error("Failed to scan location {}: {}", location, e.getMessage());
             }
         });
+
+        LOGGER.info("Total flixes found: {}", allFlixes.size());
         return CompletableFuture.completedFuture(allFlixes);
     }
 

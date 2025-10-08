@@ -8,44 +8,95 @@ services:
       - "8080:8080"
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      - DATABASE_URL=jdbc:mysql://mysql:3306/cinesurfer
+      # Use host.docker.internal to connect to host machine's MySQL
+      - DATABASE_URL=jdbc:mysql://host.docker.internal:3306/cinesurfer
       - DATABASE_USERNAME=root
       - DATABASE_PASSWORD=root
+      - Dlogging.level.root=DEBUG
+      - Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager
       - REDIS_HOST=redis
+      - REDIS_PASSWORD=redis_password
       - CHROME_DRIVER_PATH=/usr/local/bin/chromedriver
-      - KEYCLOAK_ISSUER_URI=http://keycloak:8080/auth/realms/cinesurfer
+      - KEYCLOAK_ISSUER_URI=http://keycloak:8080/realms/cinesurfer
+      - JAVA_OPTS=-Xms512m -Xmx2g
+      # Override file scanning for Docker environment
+      - START_DRIVE=
+      - END_DRIVE=
+      - OMIT_DRIVES=
+      - OTHER_LOCATIONS=/mnt/drive-d,/mnt/drive-e,/mnt/drive-f,/mnt/drive-k,/mnt/drive-l,/mnt/drive-m,/mnt/drive-n-movies,/mnt/drive-n-series,/mnt/drive-o,/mnt/drive-p,/mnt/drive-q,/mnt/drive-s
     depends_on:
-      - mysql
-      - redis
-      - keycloak
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./logs:/var/log/cinesurfer
-      - /path/to/movies:/mnt/movies:ro
-      - /path/to/series:/mnt/series:ro
+      # Mount Windows drives to Linux paths
+      # Adjust the left side (Windows paths) to match your actual drive letters
+      - type: bind
+        source: D:/
+        target: /mnt/drive-d
+        read_only: true
+      - type: bind
+        source: E:/
+        target: /mnt/drive-e
+        read_only: true
+      - type: bind
+        source: F:/
+        target: /mnt/drive-f
+        read_only: true
+      - type: bind
+        source: K:/
+        target: /mnt/drive-k
+        read_only: true
+      - type: bind
+        source: L:/
+        target: /mnt/drive-l
+        read_only: true
+      - type: bind
+        source: M:/
+        target: /mnt/drive-m
+        read_only: true
+      - type: bind
+        source: N:/Movies
+        target: /mnt/drive-n-movies
+        read_only: true
+      - type: bind
+        source: N:/TV Series
+        target: /mnt/drive-n-series
+        read_only: true
+      - type: bind
+        source: O:/
+        target: /mnt/drive-o
+        read_only: true
+      - type: bind
+        source: P:/
+        target: /mnt/drive-p
+        read_only: true
+      - type: bind
+        source: Q:/
+        target: /mnt/drive-q
+        read_only: true
+      - type: bind
+        source: S:/
+        target: /mnt/drive-s
+        read_only: true
     restart: unless-stopped
     networks:
       - cinesurfer-network
-
-  mysql:
-    image: mysql:8.0
-    container_name: cinesurfer-mysql
-    environment:
-      - MYSQL_DATABASE=cinesurfer
-      - MYSQL_ROOT_PASSWORD=root
-    command: --default-authentication-plugin=mysql_native_password
-    volumes:
-      - mysql_data:/var/lib/mysql
-      - ./init-scripts:/docker-entrypoint-initdb.d
-    ports:
-      - "3306:3306"
-    restart: unless-stopped
-    networks:
-      - cinesurfer-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
 
   redis:
     image: redis:7-alpine
     container_name: cinesurfer-redis
-    command: redis-server --appendonly yes --requirepass redis_password
+    command: redis-server --appendonly yes
     volumes:
       - redis_data:/data
     ports:
@@ -53,6 +104,12 @@ services:
     restart: unless-stopped
     networks:
       - cinesurfer-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   nginx:
     image: nginx:alpine
@@ -64,7 +121,8 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/ssl:/etc/nginx/ssl:ro
     depends_on:
-      - app
+      app:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - cinesurfer-network
@@ -105,20 +163,32 @@ services:
     container_name: cinesurfer-keycloak
     command:
       - start-dev
-      - --http-port=8080
+      - --http-port=8090
     environment:
       - KEYCLOAK_ADMIN=admin
       - KEYCLOAK_ADMIN_PASSWORD=admin
+      # Keycloak using host machine's MySQL
+      - KC_DB=mysql
+      - KC_DB_URL=jdbc:mysql://host.docker.internal:3306/keycloak
+      - KC_DB_USERNAME=root
+      - KC_DB_PASSWORD=root  # Change to your actual MySQL password
     ports:
-      - "8081:8080"
+      - "8091:8090"
     volumes:
       - keycloak_data:/opt/keycloak/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
     networks:
       - cinesurfer-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
 
 volumes:
-  mysql_data:
   redis_data:
   prometheus_data:
   grafana_data:
