@@ -6,6 +6,7 @@ services:
     container_name: cinesurfer-app
     ports:
       - "8080:8080"
+      - "127.0.0.1:5006:5005"
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       # Use host.docker.internal to connect to host machine's MySQL
@@ -18,7 +19,8 @@ services:
       - REDIS_PASSWORD=redis_password
       - CHROME_DRIVER_PATH=/usr/local/bin/chromedriver
       - KEYCLOAK_ISSUER_URI=http://keycloak:8080/realms/cinesurfer
-      - JAVA_OPTS=-Xms512m -Xmx2g
+      # CORRECT DEBUG CONFIGURATION - Must be quoted and formatted correctly
+      - "JAVA_OPTS=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=0.0.0.0:5005 -Xms512m -Xmx2g"
       # Override file scanning for Docker environment
       - START_DRIVE=
       - END_DRIVE=
@@ -34,7 +36,6 @@ services:
     volumes:
       - ./logs:/var/log/cinesurfer
       # Mount Windows drives to Linux paths
-      # Adjust the left side (Windows paths) to match your actual drive letters
       - type: bind
         source: D:/
         target: /mnt/drive-d
@@ -171,7 +172,7 @@ services:
       - KC_DB=mysql
       - KC_DB_URL=jdbc:mysql://host.docker.internal:3306/keycloak
       - KC_DB_USERNAME=root
-      - KC_DB_PASSWORD=root  # Change to your actual MySQL password
+      - KC_DB_PASSWORD=root
     ports:
       - "8091:8090"
     volumes:

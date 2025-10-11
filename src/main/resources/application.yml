@@ -88,8 +88,10 @@ cinesurfer:
     batch-size: 100
   rate-limiting:
     imdb:
-      requests-per-minute: 10
-      burst-capacity: 5
+      requests-per-minute: 10  # Max requests per minute
+      burst-capacity: 5        # Allow short bursts
+      use-wait: true           # Wait for token instead of failing immediately
+      wait-duration-seconds: 30 # Max time to wait for a token
     yts:
       requests-per-minute: 20
       burst-capacity: 10
