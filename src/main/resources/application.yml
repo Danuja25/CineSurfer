@@ -22,6 +22,11 @@ spring:
         format_sql: true
         jdbc:
           batch_size: 25
+        cache:
+          use_query_cache: true
+          use_second_level_cache: true
+          region:
+            factory_class: org.hibernate.cache.jcache.JCacheRegionFactory
         order_inserts: true
         order_updates: true
         session:

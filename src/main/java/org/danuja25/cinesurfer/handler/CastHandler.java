@@ -2,25 +2,34 @@ package org.danuja25.cinesurfer.handler;
 
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberRepository;
+import org.danuja25.cinesurfer.dataaccess.model.castPhoto.CastPhotoEntity;
 import org.danuja25.cinesurfer.datatransfer.CastMember;
 import org.danuja25.cinesurfer.datatransfer.CastPhoto;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.mapper.CastMapper;
 import org.danuja25.cinesurfer.mapper.FlixMapper;
 import org.mapstruct.factory.Mappers;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static org.apache.commons.lang3.StringUtils.isBlank;
+
 @Service
 public class CastHandler {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(CastHandler.class);
+
     @Autowired
     private CastMemberRepository castMemberRepository;
     private CastMapper castMapper;
@@ -51,10 +60,25 @@ public class CastHandler {
     }
 
     public CastMember getCastMember(String imdbId) {
-        return castMapper.daoToDto(castMemberRepository.findByImdbId(imdbId));
+        if (isBlank(imdbId)) {
+            LOGGER.warn("Cannot get cast member with blank IMDb ID");
+            return null;
+        }
+
+        CastMemberEntity entity = castMemberRepository.findByImdbId(imdbId);
+        if (entity == null) {
+            return null;
+        }
+
+        return castMapper.daoToDto(entity);
     }
 
     public CastMember getCastMemberDetails(String imdbId) {
+        if (isBlank(imdbId)) {
+            LOGGER.warn("Cannot get cast member details with blank IMDb ID");
+            return null;
+        }
+
         CastMemberEntity entity = castMemberRepository.findDetailedByImdbId(imdbId);
         if (entity == null) {
             return null;
@@ -81,6 +105,11 @@ public class CastHandler {
     }
 
     public void updateFavourite(String imdbId, boolean favourite) {
+        if (isBlank(imdbId)) {
+            LOGGER.warn("Cannot update favourite status with blank IMDb ID");
+            return;
+        }
+
         CastMemberEntity entity = castMemberRepository.findByImdbId(imdbId);
         if (entity != null) {
             entity.setFavourite(favourite);
@@ -88,7 +117,54 @@ public class CastHandler {
         }
     }
 
-    public void save(CastMember entity) {
-        castMemberRepository.save(castMapper.dtoToDao(entity));
+    /**
+     * Save a cast member DTO, properly handling photo persistence
+     */
+    @Transactional
+    public void save(CastMember dto) {
+        if (dto == null) {
+            LOGGER.warn("Cannot save null cast member");
+            return;
+        }
+
+        if (isBlank(dto.imdbId())) {
+            LOGGER.error("Cannot save cast member '{}' - no IMDb ID", dto.name());
+            return;
+        }
+
+        try {
+            // Find or create entity
+            CastMemberEntity entity = castMemberRepository.findByImdbId(dto.imdbId());
+            if (entity == null) {
+                entity = new CastMemberEntity(dto.name(), dto.imdbId());
+            } else {
+                entity.setName(dto.name());
+            }
+
+            entity.setFavourite(dto.favourite());
+
+            // Handle photo with proper bidirectional relationship
+            if (dto.photo() != null && dto.photo().image() != null) {
+                CastPhotoEntity photoEntity;
+
+                if (entity.getPhoto() != null) {
+                    // Update existing photo
+                    photoEntity = entity.getPhoto();
+                    photoEntity.setImage(dto.photo().image());
+                } else {
+                    // Create new photo
+                    photoEntity = new CastPhotoEntity(dto.photo().image(), entity);
+                    entity.setPhoto(photoEntity);
+                }
+            }
+
+            castMemberRepository.save(entity);
+
+            LOGGER.debug("Saved cast member '{}' ({})", dto.name(), dto.imdbId());
+
+        } catch (Exception e) {
+            LOGGER.error("Failed to save cast member '{}' ({})", dto.name(), dto.imdbId(), e);
+            throw e;
+        }
     }
 }

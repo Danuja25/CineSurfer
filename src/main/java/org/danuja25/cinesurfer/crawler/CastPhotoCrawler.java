@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class CastPhotoCrawler {
@@ -17,20 +19,22 @@ public class CastPhotoCrawler {
     public CastPhotoCrawler() {
     }
 
-    public void downloadPosters(Collection<CastMember> cast) {
-        cast.stream()
-                .filter(f -> f.imdbId() != null && !f.imdbId().isBlank())
-                .forEach(this::downloadPoster);
+    public Set<CastMember> downloadPosters(Collection<CastMember> cast) {
+        return cast.stream()
+                .filter(CastMember::isValid)
+                .map(this::downloadPoster)
+                .collect(Collectors.toSet());
     }
 
-    public void downloadPoster(CastMember member) {
+    public CastMember downloadPoster(CastMember member) {
         try {
             var doc = Jsoup.connect(TITLE_URL + member.imdbId()).get();
             var imageBytes = ImdbUtils.downloadImage(doc);
             var photo = new CastPhoto(null, imageBytes, member);
-            member.setPhoto(photo);
+            return member.withPhoto(photo);
         } catch (IOException e) {
             e.printStackTrace();
         }
+        return member;
     }
 }

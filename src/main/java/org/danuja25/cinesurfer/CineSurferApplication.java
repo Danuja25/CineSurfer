@@ -30,7 +30,7 @@ public class CineSurferApplication implements CommandLineRunner {
 			LOGGER.info("CineSurfer Application Started Successfully!");
 			LOGGER.info("Running initialization tasks...");
 			LOGGER.info("=================================================");
-			mapperService.map();
+//			mapperService.map();
 //		mapperService.downloadPosters();
 //		mapperService.downloadCastPhotos();
 //		mapperService.mapImdbIds();

@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+
 import org.danuja25.cinesurfer.dataaccess.model.SurferProps;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.slf4j.Logger;
@@ -30,49 +31,65 @@ public class FileSystemService {
     public CompletableFuture<List<Flix>> scanFileSystem() {
         List<Flix> allFlixes = new ArrayList<>();
 
-        // Check if we're using drive letters (Windows) or direct paths (Docker/Linux)
-        boolean usingDriveLetters = props.getStartDrive() != null
-                && !props.getStartDrive().isEmpty()
-                && props.getEndDrive() != null
-                && !props.getEndDrive().isEmpty();
+        try {
+            // Check if we're using drive letters (Windows) or direct paths (Docker/Linux)
+            boolean usingDriveLetters = props.getStartDrive() != null
+                    && !props.getStartDrive().isEmpty()
+                    && props.getEndDrive() != null
+                    && !props.getEndDrive().isEmpty();
 
-        if (usingDriveLetters) {
-            // Windows mode: scan drive letters
-            List<Character> drives = getDrivesToScan();
-            drives.parallelStream().forEach(drive -> {
+            if (usingDriveLetters) {
+                // Windows mode: scan drive letters
+                List<Character> drives = getDrivesToScan();
+                drives.parallelStream().forEach(drive -> {
+                    try {
+                        List<Flix> driveFlixes = scanDrive(drive + ":/");
+                        synchronized (allFlixes) {
+                            allFlixes.addAll(driveFlixes);
+                        }
+                    } catch (IOException e) {
+                        LOGGER.error("Failed to scan drive {}", drive, e);
+                    } catch (OutOfMemoryError e) {
+                        LOGGER.error("Out of memory while scanning drive {}", drive);
+                        throw e;
+                    }
+                });
+            }
+
+            // Always scan additional locations (works for both Windows and Docker)
+            getAdditionalLocations().parallelStream().forEach(location -> {
                 try {
-                    List<Flix> driveFlixes = scanDrive(drive + ":/");
+                    LOGGER.info("Scanning location: {}", location);
+                    List<Flix> locationFlixes = fileService.listFiles(location);
                     synchronized (allFlixes) {
-                        allFlixes.addAll(driveFlixes);
+                        allFlixes.addAll(locationFlixes);
                     }
                 } catch (IOException e) {
-                    LOGGER.error("Failed to scan drive {}", drive, e);
+                    LOGGER.error("Failed to scan location {}: {}", location, e.getMessage());
+                } catch (OutOfMemoryError e) {
+                    LOGGER.error("Out of memory while scanning location {} ",
+                            location);
+                    throw e;
                 }
             });
+
+            LOGGER.info("Total flixes found: {}", allFlixes.size());
+            return CompletableFuture.completedFuture(allFlixes);
+        } catch (OutOfMemoryError e) {
+            LOGGER.error("Critical: Out of memory during file system scan.");
+            // Return what we have so far instead of failing completely
+            return CompletableFuture.completedFuture(allFlixes);
+        } catch (Exception e) {
+            LOGGER.error("Unexpected error during file system scan", e);
+            return CompletableFuture.completedFuture(allFlixes);
         }
-
-        // Always scan additional locations (works for both Windows and Docker)
-        getAdditionalLocations().parallelStream().forEach(location -> {
-            try {
-                LOGGER.info("Scanning location: {}", location);
-                List<Flix> locationFlixes = fileService.listFiles(location);
-                synchronized (allFlixes) {
-                    allFlixes.addAll(locationFlixes);
-                }
-            } catch (IOException e) {
-                LOGGER.error("Failed to scan location {}: {}", location, e.getMessage());
-            }
-        });
-
-        LOGGER.info("Total flixes found: {}", allFlixes.size());
-        return CompletableFuture.completedFuture(allFlixes);
     }
 
     private List<Character> getDrivesToScan() {
         List<Character> omit = props.getOmitDrives() == null ? List.of() : props.getOmitDrives().chars()
                 .mapToObj(c -> Character.toUpperCase((char) c))
                 .filter(Character::isLetter)
-                .collect(Collectors.toList());
+                .toList();
         List<Character> drives = new ArrayList<>();
         if (props.getStartDrive() != null && props.getEndDrive() != null) {
             char start = props.getStartDrive().charAt(0);

@@ -183,8 +183,13 @@ public class ImdbCrawler {
                     if (member == null) {
                         member = new CastMember(name, castId, null, null, false);
                     }
-                    member.flixSet().add(flix);
-                    cast.add(member);
+                    if (member.isValid()) {
+                        member.flixSet().add(flix);
+                        cast.add(member);
+                    } else {
+                        LOGGER.warn("Cast member '{}' with castId {} failed validation for {}",
+                                name, castId, flix.getName());
+                    }
                 }
                 flix.setCast(cast);
             } catch (Exception e) {

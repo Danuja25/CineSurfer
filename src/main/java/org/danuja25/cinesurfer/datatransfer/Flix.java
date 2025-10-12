@@ -5,6 +5,7 @@ import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 // implement builder for this
@@ -167,5 +168,38 @@ public class Flix {
 
     public void setRating(int rating) {
         this.rating = rating;
+    }
+
+    // Safe equals/hashCode that avoid circular references
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Flix flix = (Flix) o;
+        // Only use simple fields for equality, NOT collections
+        return Objects.equals(id, flix.id) &&
+                Objects.equals(imdbId, flix.imdbId) &&
+                Objects.equals(path, flix.path);
+    }
+
+    @Override
+    public int hashCode() {
+        // Only use simple fields for hashCode, NOT collections
+        return Objects.hash(id, imdbId, path);
+    }
+
+    @Override
+    public String toString() {
+        // Safe toString that doesn't traverse collections
+        return "Flix{" +
+                "id=" + id +
+                ", name='" + name + '\'' +
+                ", year=" + year +
+                ", imdbId='" + imdbId + '\'' +
+                ", type=" + type +
+                ", deleted=" + isDeleted +
+                ", castCount=" + (cast != null ? cast.size() : 0) +
+                ", tagCount=" + (tags != null ? tags.size() : 0) +
+                '}';
     }
 }

@@ -4,6 +4,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.danuja25.cinesurfer.crawler.CastPhotoCrawler;
 import org.danuja25.cinesurfer.crawler.ImdbCrawler;
 import org.danuja25.cinesurfer.crawler.PosterCrawler;
+import org.danuja25.cinesurfer.datatransfer.CastMember;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 
 import static java.util.Objects.nonNull;
 
@@ -180,7 +182,10 @@ public class ImdbFacade {
 
                 try {
                     retryService.executeWithImdbRetryVoid(
-                            () -> photoCrawler.downloadPosters(flix.getCast()),
+                            () -> {
+                                var castMembers = photoCrawler.downloadPosters(flix.getCast());
+                                flix.setCast(castMembers);
+                            },
                             "Download cast photos for " + flix.getName()
                     );
                     LOGGER.debug("Successfully downloaded cast photos for {}", flix.getName());

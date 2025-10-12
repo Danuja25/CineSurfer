@@ -18,14 +18,21 @@ services:
       - REDIS_HOST=redis
       - REDIS_PASSWORD=redis_password
       - CHROME_DRIVER_PATH=/usr/local/bin/chromedriver
-      - KEYCLOAK_ISSUER_URI=http://keycloak:8080/realms/cinesurfer
+      - KEYCLOAK_ISSUER_URI=http://keycloak:8091/realms/cinesurfer
       # CORRECT DEBUG CONFIGURATION - Must be quoted and formatted correctly
-      - "JAVA_OPTS=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=0.0.0.0:5005 -Xms512m -Xmx2g"
+      - "JAVA_OPTS=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=0.0.0.0:5005 -Xms1g -Xmx5g -Xss512k -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+UseStringDeduplication -XX:MaxDirectMemorySize=512m"
       # Override file scanning for Docker environment
       - START_DRIVE=
       - END_DRIVE=
       - OMIT_DRIVES=
       - OTHER_LOCATIONS=/mnt/drive-d,/mnt/drive-e,/mnt/drive-f,/mnt/drive-k,/mnt/drive-l,/mnt/drive-m,/mnt/drive-n-movies,/mnt/drive-n-series,/mnt/drive-o,/mnt/drive-p,/mnt/drive-q,/mnt/drive-s
+    # INCREASED DOCKER MEMORY LIMITS
+    deploy:
+      resources:
+        limits:
+          memory: 5G  # Allow up to 5GB for the container
+        reservations:
+          memory: 2G  # Reserve at least 2GB
     depends_on:
       redis:
         condition: service_healthy

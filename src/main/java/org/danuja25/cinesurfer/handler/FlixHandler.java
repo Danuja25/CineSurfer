@@ -1,8 +1,14 @@
 package org.danuja25.cinesurfer.handler;
 
+import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
+import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberRepository;
+import org.danuja25.cinesurfer.dataaccess.model.castPhoto.CastPhotoEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
 import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
+import org.danuja25.cinesurfer.dataaccess.model.tag.Tag;
+import org.danuja25.cinesurfer.dataaccess.model.tag.TagRepository;
+import org.danuja25.cinesurfer.datatransfer.CastMember;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.danuja25.cinesurfer.mapper.FlixMapper;
@@ -15,13 +21,13 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Stream;
 
 import static java.util.Objects.nonNull;
+import static org.apache.commons.lang3.StringUtils.isBlank;
 
 @Service
 public class FlixHandler {
@@ -30,6 +36,10 @@ public class FlixHandler {
 
     @Autowired
     private FlixRepository flixRepository;
+    @Autowired
+    private CastMemberRepository castMemberRepository;
+    @Autowired
+    private TagRepository tagRepository;
     private FlixMapper flixMapper;
 
     public FlixHandler(FlixRepository flixRepository) {
@@ -77,7 +87,7 @@ public class FlixHandler {
         var idPage = flixRepository.pageIdsByName(params.getName(), paging);
         if (idPage.isEmpty()) return List.of();
 
-        if(nonNull(params.getName()) && !params.getName().isBlank()){
+        if (nonNull(params.getName()) && !params.getName().isBlank()) {
             return flixRepository
                     .findByIdIn(idPage.getContent())
                     .stream()
@@ -126,11 +136,189 @@ public class FlixHandler {
         });
     }
 
+    @Transactional
     public void saveAll(List<Flix> flixes) {
-        flixes.stream()
-              .filter(Objects::nonNull)
-              .map(flixMapper::dtoToDao)
-              .forEach(flixEntity -> flixRepository.save(flixEntity));
+        if (flixes == null || flixes.isEmpty()) {
+            LOGGER.debug("No flixes to save");
+            return;
+        }
+
+        LOGGER.info("Saving {} flixes", flixes.size());
+        int successCount = 0;
+        int errorCount = 0;
+
+        for (Flix flix : flixes) {
+            try {
+                saveSingleFlix(flix);
+                successCount++;
+            } catch (Exception e) {
+                LOGGER.error("Failed to save flix '{}': {}", flix.getName(), e.getMessage());
+                errorCount++;
+            }
+        }
+
+        LOGGER.info("Batch save complete. Success: {}, Errors: {}", successCount, errorCount);
+    }
+
+    /**
+     * Save a single flix with proper cast member duplicate handling
+     */
+    @Transactional
+    protected void saveSingleFlix(Flix flix) {
+        FlixEntity flixEntity;
+
+        // Find existing or create new flix entity
+        if (flix.getId() > 0) {
+            flixEntity = flixRepository.findById(flix.getId()).orElse(null);
+            if (flixEntity != null) {
+                updateFlixEntity(flixEntity, flix);
+            } else {
+                flixEntity = flixMapper.dtoToDao(flix);
+            }
+        } else {
+            flixEntity = flixMapper.dtoToDao(flix);
+        }
+
+        // Handle cast members with duplicate protection
+        if (flix.getCast() != null && !flix.getCast().isEmpty()) {
+            Set<CastMemberEntity> persistedCast = new HashSet<>();
+
+            for (CastMember castMember : flix.getCast()) {
+                try {
+                    CastMemberEntity castEntity = getOrCreateCastMember(castMember);
+                    if (castEntity != null) {
+                        persistedCast.add(castEntity);
+                    }
+                } catch (Exception e) {
+                    LOGGER.warn("Failed to persist cast member '{}' for flix '{}': {}",
+                            castMember.name(), flix.getName(), e.getMessage());
+                }
+            }
+
+            flixEntity.setCast(persistedCast);
+        }
+
+        // Handle tags
+        if (flix.getTags() != null && !flix.getTags().isEmpty()) {
+            Set<Tag> persistedTags = new HashSet<>();
+            for (Tag tag : flix.getTags()) {
+                try {
+                    Tag persistedTag = getOrCreateTag(tag);
+                    if (persistedTag != null) {
+                        persistedTags.add(persistedTag);
+                    }
+                } catch (Exception e) {
+                    LOGGER.warn("Failed to persist tag '{}' for flix '{}': {}",
+                            tag.getName(), flix.getName(), e.getMessage());
+                }
+            }
+            flixEntity.setTags(persistedTags);
+        }
+
+        // Save flix (cascade will handle poster)
+        flixRepository.save(flixEntity);
+        LOGGER.debug("Saved flix '{}'", flix.getName());
+    }
+
+    /**
+     * Get existing cast member or create new one with proper duplicate handling
+     * This method is synchronized at the database level using findByImdbId
+     */
+    private CastMemberEntity getOrCreateCastMember(CastMember castMember) {
+        if (castMember == null || isBlank(castMember.imdbId())) {
+            LOGGER.warn("Skipping invalid cast member");
+            return null;
+        }
+
+        CastMemberEntity castEntity = castMemberRepository.findByImdbId(castMember.imdbId());
+
+        if (castEntity != null) {
+            boolean needsUpdate = false;
+
+            if (!castEntity.getName().equals(castMember.name())) {
+                castEntity.setName(castMember.name());
+                needsUpdate = true;
+            }
+
+            if (castMember.photo() != null && castMember.photo().image() != null) {
+                if (castEntity.getPhoto() == null) {
+                    CastPhotoEntity photoEntity = new CastPhotoEntity(
+                            castMember.photo().image(),
+                            castEntity
+                    );
+                    castEntity.setPhoto(photoEntity);
+                    needsUpdate = true;
+                }
+            }
+
+            if (needsUpdate) {
+                try {
+                    castEntity = castMemberRepository.save(castEntity);
+                    LOGGER.debug("Updated cast member '{}'", castMember.name());
+                } catch (Exception e) {
+                    LOGGER.warn("Failed to update cast member '{}': {}",
+                            castMember.name(), e.getMessage());
+                }
+            }
+            return castEntity;
+        }
+
+        // Create new cast member
+        try {
+            castEntity = new CastMemberEntity(castMember.name(), castMember.imdbId());
+            castEntity.setFavourite(castMember.favourite());
+
+            if (castMember.photo() != null && castMember.photo().image() != null) {
+                CastPhotoEntity photoEntity = new CastPhotoEntity(
+                        castMember.photo().image(),
+                        castEntity
+                );
+                castEntity.setPhoto(photoEntity);
+            }
+
+            castEntity = castMemberRepository.saveAndFlush(castEntity);
+            LOGGER.debug("Created new cast member '{}' ({})",
+                    castMember.name(), castMember.imdbId());
+            return castEntity;
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            LOGGER.debug("Duplicate cast member detected, fetching existing: {}", castMember.imdbId());
+            castEntity = castMemberRepository.findByImdbId(castMember.imdbId());
+            if (castEntity == null) {
+                LOGGER.error("Cast member '{}' vanished after duplicate detection", castMember.imdbId());
+                return null;
+            }
+            return castEntity;
+        }
+    }
+
+    /**
+     * Get existing tag or create new one
+     */
+    private Tag getOrCreateTag(Tag tag) {
+        if (tag == null || isBlank(tag.getName())) {
+            return null;
+        }
+
+        Tag existing = tagRepository.findById(tag.getName()).orElse(null);
+
+        if (existing != null) {
+            return existing;
+        }
+
+        try {
+            return tagRepository.saveAndFlush(tag);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            return tagRepository.findById(tag.getName()).orElse(null);
+        }
+    }
+
+    private void updateFlixEntity(FlixEntity entity, Flix dto) {
+        if (dto.getName() != null) entity.setName(dto.getName());
+        if (dto.getYear() > 0) entity.setYear(dto.getYear());
+        if (dto.getImdbId() != null) entity.setImdbId(dto.getImdbId());
+        if (dto.getType() != null) entity.setType(dto.getType());
+        if (dto.getSize() != null) entity.setSize(dto.getSize());
+        entity.setDeleted(dto.isDeleted());
     }
 
     public void updateImdbId(long flixId, String imdbId) {
@@ -176,17 +364,17 @@ public class FlixHandler {
 //    }
 
     private static Sort getSortOrder(FlixSearchParams params) {
-        if(params.getSortBy().isBlank()){
+        if (params.getSortBy().isBlank()) {
             return Sort.by("name")
-                       .ascending();
-        } else if(params.getSortOrder().equalsIgnoreCase("asc")){
+                    .ascending();
+        } else if (params.getSortOrder().equalsIgnoreCase("asc")) {
             return Sort.by(params.getSortBy())
-                       .ascending();
-        } else if(params.getSortOrder().equalsIgnoreCase("desc")){
+                    .ascending();
+        } else if (params.getSortOrder().equalsIgnoreCase("desc")) {
             return Sort.by(params.getSortBy())
-                       .descending();
+                    .descending();
         }
         return Sort.by(params.getSortBy())
-                   .ascending();
+                .ascending();
     }
 }
