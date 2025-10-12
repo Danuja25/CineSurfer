@@ -7,6 +7,104 @@
   },
   "item": [
     {
+      "name": "Authentication",
+      "description": "Helpers for bootstrapping CineSurfer API requests with Keycloak-issued tokens.",
+      "item": [
+        {
+          "name": "POST /realms/{{keycloak_realm}}/protocol/openid-connect/token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{keycloak_client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{keycloak_client_secret}}",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "username",
+                  "value": "{{keycloak_username}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{keycloak_password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "scope",
+                  "value": "{{keycloak_scope}}",
+                  "type": "text",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloak_base_url}}/realms/{{keycloak_realm}}/protocol/openid-connect/token",
+              "host": [
+                "{{keycloak_base_url}}"
+              ],
+              "path": [
+                "realms",
+                "{{keycloak_realm}}",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "Exchange Keycloak user credentials for an access token that can be reused across the collection. Configure the Keycloak environment variables before running this request."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('access token is present', function () {",
+                  "  pm.expect(json).to.have.property('access_token');",
+                  "});",
+                  "pm.environment.set('auth_token', json.access_token);",
+                  "if (json.refresh_token) {",
+                  "  pm.environment.set('refresh_token', json.refresh_token);",
+                  "}",
+                  "if (json.token_type) {",
+                  "  pm.environment.set('token_type', json.token_type);",
+                  "}",
+                  "if (json.expires_in) {",
+                  "  pm.environment.set('auth_token_expires_in', json.expires_in.toString());",
+                  "}",
+                  "pm.environment.set('token_received_at', new Date().toISOString());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "LLM Chat",
       "item": [
         {
