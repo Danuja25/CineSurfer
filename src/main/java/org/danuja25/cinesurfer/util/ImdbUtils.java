@@ -4,6 +4,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 
 import java.io.IOException;
+import java.util.stream.Collector;
 
 public final class ImdbUtils {
     private static final String BASE_URL = "https://www.imdb.com";
