@@ -18,7 +18,7 @@ services:
       - REDIS_HOST=redis
       - REDIS_PASSWORD=redis_password
       - CHROME_DRIVER_PATH=/usr/local/bin/chromedriver
-      - KEYCLOAK_ISSUER_URI=http://keycloak:8090/realms/cinesurfer
+      - KEYCLOAK_ISSUER_URI=http://host.docker.internal:8091/realms/cinesurfer
       # CORRECT DEBUG CONFIGURATION - Must be quoted and formatted correctly
       - "JAVA_OPTS=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=0.0.0.0:5005 -Xms1g -Xmx5g -Xss512k -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+UseStringDeduplication -XX:MaxDirectMemorySize=512m"
       # Override file scanning for Docker environment
@@ -172,7 +172,11 @@ services:
     command:
       - start-dev
       - --http-port=8090
+      - --hostname-url=http://host.docker.internal:8091
+      - --hostname-admin-url=http://host.docker.internal:8091
     environment:
+      - KC_HOSTNAME_STRICT=false
+      - KC_HTTP_RELATIVE_PATH=/
       - KEYCLOAK_ADMIN=admin
       - KEYCLOAK_ADMIN_PASSWORD=admin
       # Keycloak using host machine's MySQL

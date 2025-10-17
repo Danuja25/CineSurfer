@@ -38,6 +38,8 @@ logging:
     org.hibernate.SQL: ${SQL_LOG_LEVEL:ERROR}
     org.hibernate.SQL_SLOW: INFO  # Keep this at INFO to see slow queries
     org.hibernate.type.descriptor.sql.BasicBinder: ${SQL_BIND_LOG_LEVEL:WARN}
+    org.springframework.security: DEBUG
+    org.springframework.security.oauth2: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
 
