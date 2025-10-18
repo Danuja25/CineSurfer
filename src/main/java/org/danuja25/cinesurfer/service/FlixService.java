@@ -40,6 +40,10 @@ public class FlixService {
         return flixHandler.getFlixes(params);
     }
 
+    public Optional<Flix> getFlix(long id) {
+        return flixHandler.getFlix(id);
+    }
+
     public Page<Flix> getAllFlixes(Pageable pageable) {
         return flixHandler.getAllFlixes(pageable);
     }

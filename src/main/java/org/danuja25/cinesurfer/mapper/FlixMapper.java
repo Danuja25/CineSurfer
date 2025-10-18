@@ -13,6 +13,10 @@ public interface FlixMapper extends BaseMapper<FlixEntity, Flix> {
     @Mapping(target = "tags", ignore = true)
     Flix daoToDtoWithoutPosterAndCast(FlixEntity dao);
 
+    @Mapping(target = "cast", ignore = true)
+    @Mapping(target = "tags", ignore = true)
+    Flix daoToDtoWithPosterOnly(FlixEntity dao);
+
     @AfterMapping
     default void linkPoster(@MappingTarget FlixEntity flixEntity) {
         if (flixEntity.getPoster() != null) {

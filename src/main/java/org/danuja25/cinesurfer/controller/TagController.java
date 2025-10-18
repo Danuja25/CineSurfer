@@ -20,19 +20,16 @@ public class TagController {
     private TagService tagService;
 
     @GetMapping
-    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
     public ResponseEntity<List<Tag>> searchTags(@RequestParam(value = "name", required = false) String name) {
         return ResponseEntity.ok(tagService.search(name));
     }
 
     @GetMapping("/{name}/flixes")
-    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
     public ResponseEntity<List<Flix>> getFlixesForTag(@PathVariable("name") String name) {
         return ResponseEntity.ok(tagService.getFlixesForTag(name));
     }
 
     @GetMapping("/favourites")
-    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
     public ResponseEntity<List<Tag>> getFavouriteTags() {
         return ResponseEntity.ok(tagService.getFavouriteTags());
     }

@@ -35,7 +35,7 @@ public class TagHandler {
             return List.of();
         }
         return tag.getFlixSet().stream()
-                .map(flixMapper::daoToDto)
+                .map(flixMapper::daoToDtoWithPosterOnly)
                 .collect(Collectors.toList());
     }
 

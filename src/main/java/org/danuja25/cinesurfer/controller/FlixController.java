@@ -52,8 +52,14 @@ public class FlixController {
         return ResponseEntity.ok(flixService.getAllFlixes(pageable));
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<Flix> getFlixById(@PathVariable("id") @Positive long id) {
+        return flixService.getFlix(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @GetMapping("/stream")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<StreamingResponseBody> streamAllFlixes() {
         StreamingResponseBody stream = outputStream -> {
             try (JsonGenerator generator = new JsonFactory().createGenerator(outputStream, JsonEncoding.UTF8)) {

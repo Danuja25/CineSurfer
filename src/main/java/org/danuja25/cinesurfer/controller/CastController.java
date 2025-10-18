@@ -19,7 +19,6 @@ public class CastController {
     CastService castService;
 
     @GetMapping
-    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
     public ResponseEntity<List<CastMember>> search(
             @RequestParam(value = "name", required = false) String name,
             @RequestParam(value = "page", defaultValue = "0") int page,
@@ -30,13 +29,11 @@ public class CastController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')") //Spring method security
     public ResponseEntity<CastMember> searchByCast(@PathVariable("id") String castId) {
         return ResponseEntity.ok(castService.getCastMember(castId));
     }
 
     @GetMapping("/favourites")
-    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
     public ResponseEntity<List<CastMember>> getFavouriteCastMembers() {
         return ResponseEntity.ok(castService.getFavouriteCastMembers());
     }

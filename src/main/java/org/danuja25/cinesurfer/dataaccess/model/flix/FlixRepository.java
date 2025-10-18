@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
 
@@ -31,6 +32,9 @@ public interface FlixRepository extends JpaRepository<FlixEntity, Long> {
 
     @EntityGraph(value = "searchWithoutPhoto", type = EntityGraph.EntityGraphType.FETCH)
     FlixEntity findByName(String name);
+
+    @EntityGraph(value = "flixWithCastNoPhotos", type = EntityGraph.EntityGraphType.FETCH)
+    Optional<FlixEntity> findDetailedById(Long id);
 
     @Query("""
          select f

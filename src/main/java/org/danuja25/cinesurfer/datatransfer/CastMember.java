@@ -12,7 +12,6 @@ public record CastMember(
         Set<Flix> flixSet,
         boolean favourite
 ) {
-    // Compact constructor for validation/defaults
     public CastMember {
         if (flixSet == null) {
             flixSet = new HashSet<>();

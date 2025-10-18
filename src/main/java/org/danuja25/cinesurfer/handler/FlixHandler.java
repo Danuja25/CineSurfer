@@ -51,6 +51,11 @@ public class FlixHandler {
         return flixMapper.daoToDto(flixRepository.findByName(name));
     }
 
+    public Optional<Flix> getFlix(long id) {
+        return flixRepository.findDetailedById(id)
+                .map(flixMapper::daoToDto);
+    }
+
     @Deprecated
     public List<Flix> getAllFlixes() {
         LOGGER.warn("getAllFlixes() is deprecated. Use paginated version instead.");

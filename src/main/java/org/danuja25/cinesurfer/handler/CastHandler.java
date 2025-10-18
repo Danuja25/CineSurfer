@@ -88,7 +88,7 @@ public class CastHandler {
             photo = new CastPhoto(entity.getPhoto().getId(), entity.getPhoto().getImage(), null);
         }
         Set<Flix> flixSet = entity.getFlixSet().stream()
-                .map(flixMapper::daoToDto)
+                .map(flixMapper::daoToDtoWithPosterOnly)
                 .collect(Collectors.toSet());
         return new CastMember(entity.getName(), entity.getImdbId(), photo, flixSet, entity.isFavourite());
     }
