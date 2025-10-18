@@ -205,10 +205,194 @@
       ]
     },
     {
+      "name": "Auth API",
+      "item": [
+        {
+          "name": "POST /api/auth/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{keycloak_username}}\",\n  \"password\": \"{{keycloak_password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('access token is present', function () {",
+                  "  pm.expect(json).to.have.property('accessToken');",
+                  "});",
+                  "pm.environment.set('auth_token', json.accessToken);",
+                  "pm.environment.set('refresh_token', json.refreshToken || '');",
+                  "pm.environment.set('token_type', json.tokenType || 'Bearer');",
+                  "if (json.expiresIn) {",
+                  "  pm.environment.set('auth_token_expires_in', json.expiresIn.toString());",
+                  "}",
+                  "if (json.refreshExpiresIn) {",
+                  "  pm.environment.set('refresh_token_expires_in', json.refreshExpiresIn.toString());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/refresh",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('response includes access token', function () {",
+                  "  pm.expect(json).to.have.property('accessToken');",
+                  "});",
+                  "pm.environment.set('auth_token', json.accessToken);",
+                  "pm.environment.set('refresh_token', json.refreshToken || pm.environment.get('refresh_token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/auth/validate",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "validate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('response marks token as valid flag', function () {",
+                  "  pm.expect(json).to.have.property('valid');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Flix",
       "item": [
         {
-          "name": "GET /flix",
+          "name": "GET /v1/flix",
           "request": {
             "method": "GET",
             "header": [
@@ -219,11 +403,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/flix?page={{page}}&size={{size}}",
+              "raw": "{{base_url}}/v1/flix?page={{page}}&size={{size}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "flix"
               ],
               "query": [
@@ -253,7 +438,7 @@
           ]
         },
         {
-          "name": "GET /flix/stream",
+          "name": "GET /v1/flix/stream",
           "request": {
             "method": "GET",
             "header": [
@@ -263,11 +448,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/flix/stream",
+              "raw": "{{base_url}}/v1/flix/stream",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "flix",
                 "stream"
               ]
@@ -288,7 +474,7 @@
           ]
         },
         {
-          "name": "POST /flix",
+          "name": "POST /v1/flix",
           "request": {
             "method": "POST",
             "header": [
@@ -306,11 +492,12 @@
               "raw": "{\n  \"name\": \"Sample Flix\",\n  \"type\": \"MOVIE\",\n  \"releaseYear\": 2024,\n  \"description\": \"Demo entry for testing\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/flix",
+              "raw": "{{base_url}}/v1/flix",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "flix"
               ]
             }
@@ -330,7 +517,7 @@
           ]
         },
         {
-          "name": "PUT /flix/:id",
+          "name": "PUT /v1/flix/:id",
           "request": {
             "method": "PUT",
             "header": [
@@ -348,11 +535,12 @@
               "raw": "{\n  \"name\": \"Updated Flix\",\n  \"type\": \"MOVIE\",\n  \"releaseYear\": 2024,\n  \"description\": \"Updated description\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/flix/{{flix_id}}",
+              "raw": "{{base_url}}/v1/flix/{{flix_id}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "flix",
                 "{{flix_id}}"
               ]
@@ -373,7 +561,7 @@
           ]
         },
         {
-          "name": "POST /flix/search",
+          "name": "POST /v1/flix/search",
           "request": {
             "method": "POST",
             "header": [
@@ -392,11 +580,12 @@
               "raw": "{\n  \"query\": \"dune\",\n  \"types\": [\"MOVIE\"],\n  \"releasedAfter\": 2010\n}"
             },
             "url": {
-              "raw": "{{base_url}}/flix/search",
+              "raw": "{{base_url}}/v1/flix/search",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "flix",
                 "search"
               ]
@@ -417,7 +606,7 @@
           ]
         },
         {
-          "name": "POST /flix/searchByCast/:castId",
+          "name": "POST /v1/flix/searchByCast/:castId",
           "request": {
             "method": "POST",
             "header": [
@@ -428,11 +617,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/flix/searchByCast/{{cast_id}}",
+              "raw": "{{base_url}}/v1/flix/searchByCast/{{cast_id}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "flix",
                 "searchByCast",
                 "{{cast_id}}"
@@ -454,7 +644,7 @@
           ]
         },
         {
-          "name": "GET /flix/imdb/next",
+          "name": "GET /v1/flix/imdb/next",
           "request": {
             "method": "GET",
             "header": [
@@ -465,11 +655,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/flix/imdb/next",
+              "raw": "{{base_url}}/v1/flix/imdb/next",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "flix",
                 "imdb",
                 "next"
@@ -491,7 +682,7 @@
           ]
         },
         {
-          "name": "POST /flix/:id/imdb",
+          "name": "POST /v1/flix/:id/imdb",
           "request": {
             "method": "POST",
             "header": [
@@ -501,11 +692,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/flix/{{flix_id}}/imdb?imdbId={{imdb_id}}",
+              "raw": "{{base_url}}/v1/flix/{{flix_id}}/imdb?imdbId={{imdb_id}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "flix",
                 "{{flix_id}}",
                 "imdb"
@@ -538,7 +730,7 @@
       "name": "Cast",
       "item": [
         {
-          "name": "GET /cast",
+          "name": "GET /v1/cast",
           "request": {
             "method": "GET",
             "header": [
@@ -548,11 +740,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cast?name={{cast_name}}&page={{page}}&size={{size}}",
+              "raw": "{{base_url}}/v1/cast?name={{cast_name}}&page={{page}}&size={{size}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "cast"
               ],
               "query": [
@@ -586,7 +779,7 @@
           ]
         },
         {
-          "name": "GET /cast/:id",
+          "name": "GET /v1/cast/:id",
           "request": {
             "method": "GET",
             "header": [
@@ -596,11 +789,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cast/{{cast_id}}",
+              "raw": "{{base_url}}/v1/cast/{{cast_id}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "cast",
                 "{{cast_id}}"
               ]
@@ -621,7 +815,7 @@
           ]
         },
         {
-          "name": "GET /cast/favourites",
+          "name": "GET /v1/cast/favourites",
           "request": {
             "method": "GET",
             "header": [
@@ -631,11 +825,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cast/favourites",
+              "raw": "{{base_url}}/v1/cast/favourites",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "cast",
                 "favourites"
               ]
@@ -656,7 +851,7 @@
           ]
         },
         {
-          "name": "POST /cast/:id/favourite",
+          "name": "POST /v1/cast/:id/favourite",
           "request": {
             "method": "POST",
             "header": [
@@ -666,11 +861,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cast/{{cast_id}}/favourite",
+              "raw": "{{base_url}}/v1/cast/{{cast_id}}/favourite",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "cast",
                 "{{cast_id}}",
                 "favourite"
@@ -692,7 +888,7 @@
           ]
         },
         {
-          "name": "DELETE /cast/:id/favourite",
+          "name": "DELETE /v1/cast/:id/favourite",
           "request": {
             "method": "DELETE",
             "header": [
@@ -702,11 +898,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cast/{{cast_id}}/favourite",
+              "raw": "{{base_url}}/v1/cast/{{cast_id}}/favourite",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
+                "v1",
                 "cast",
                 "{{cast_id}}",
                 "favourite"
@@ -733,7 +930,7 @@
       "name": "Tags",
       "item": [
         {
-          "name": "GET /tag",
+          "name": "GET /v1/tags",
           "request": {
             "method": "GET",
             "header": [
@@ -743,12 +940,13 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/tag?name={{tag_name}}",
+              "raw": "{{base_url}}/v1/tags?name={{tag_name}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "tag"
+                "v1",
+                "tags"
               ],
               "query": [
                 {
@@ -773,7 +971,7 @@
           ]
         },
         {
-          "name": "GET /tag/:name/flixes",
+          "name": "GET /v1/tags/:name/flixes",
           "request": {
             "method": "GET",
             "header": [
@@ -783,12 +981,13 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/tag/{{tag_name}}/flixes",
+              "raw": "{{base_url}}/v1/tags/{{tag_name}}/flixes",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "tag",
+                "v1",
+                "tags",
                 "{{tag_name}}",
                 "flixes"
               ]
@@ -809,7 +1008,7 @@
           ]
         },
         {
-          "name": "GET /tag/favourites",
+          "name": "GET /v1/tags/favourites",
           "request": {
             "method": "GET",
             "header": [
@@ -819,12 +1018,13 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/tag/favourites",
+              "raw": "{{base_url}}/v1/tags/favourites",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "tag",
+                "v1",
+                "tags",
                 "favourites"
               ]
             }
@@ -844,7 +1044,7 @@
           ]
         },
         {
-          "name": "POST /tag/:name/favourite",
+          "name": "POST /v1/tags/:name/favourite",
           "request": {
             "method": "POST",
             "header": [
@@ -854,12 +1054,13 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/tag/{{tag_name}}/favourite",
+              "raw": "{{base_url}}/v1/tags/{{tag_name}}/favourite",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "tag",
+                "v1",
+                "tags",
                 "{{tag_name}}",
                 "favourite"
               ]
@@ -880,7 +1081,7 @@
           ]
         },
         {
-          "name": "DELETE /tag/:name/favourite",
+          "name": "DELETE /v1/tags/:name/favourite",
           "request": {
             "method": "DELETE",
             "header": [
@@ -890,12 +1091,13 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/tag/{{tag_name}}/favourite",
+              "raw": "{{base_url}}/v1/tags/{{tag_name}}/favourite",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "tag",
+                "v1",
+                "tags",
                 "{{tag_name}}",
                 "favourite"
               ]
@@ -921,7 +1123,7 @@
       "name": "Watch List",
       "item": [
         {
-          "name": "GET /watch-list",
+          "name": "GET /v1/watchlist",
           "request": {
             "method": "GET",
             "header": [
@@ -931,12 +1133,13 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/watch-list",
+              "raw": "{{base_url}}/v1/watchlist",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "watch-list"
+                "v1",
+                "watchlist"
               ]
             }
           },
@@ -955,7 +1158,7 @@
           ]
         },
         {
-          "name": "POST /watch-list",
+          "name": "POST /v1/watchlist",
           "request": {
             "method": "POST",
             "header": [
@@ -973,12 +1176,13 @@
               "raw": "{\n  \"flixId\": {{flix_id}},\n  \"status\": \"PLANNED\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/watch-list",
+              "raw": "{{base_url}}/v1/watchlist",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "watch-list"
+                "v1",
+                "watchlist"
               ]
             }
           },
@@ -997,7 +1201,7 @@
           ]
         },
         {
-          "name": "DELETE /watch-list/:id",
+          "name": "DELETE /v1/watchlist/:id",
           "request": {
             "method": "DELETE",
             "header": [
@@ -1007,12 +1211,13 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/watch-list/{{watchlist_id}}",
+              "raw": "{{base_url}}/v1/watchlist/{{watchlist_id}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "watch-list",
+                "v1",
+                "watchlist",
                 "{{watchlist_id}}"
               ]
             }
@@ -1111,6 +1316,141 @@
                   "key": "minScore",
                   "value": "{{min_score}}"
                 }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rate Limits",
+      "item": [
+        {
+          "name": "GET /api/v1/rate-limits/status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rate-limits/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rate-limits",
+                "status"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/rate-limits/status/:host",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rate-limits/status/{{rate_limit_host}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rate-limits",
+                "status",
+                "{{rate_limit_host}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/rate-limits/reset/:host",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rate-limits/reset/{{rate_limit_host}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rate-limits",
+                "reset",
+                "{{rate_limit_host}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/rate-limits/reset-all",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rate-limits/reset",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rate-limits",
+                "reset"
               ]
             }
           },
