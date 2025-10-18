@@ -1,0 +1,1001 @@
+openapi: 3.0.3
+info:
+  title: CineSurfer API
+  version: 1.0.0
+  description: |
+    API documentation for the CineSurfer media catalog and recommendation service.
+    
+    The service exposes REST endpoints for catalog management, user personalization,
+    rate-limit monitoring, AI-assisted research, and Keycloak-based authentication.
+  contact:
+    name: CineSurfer Team
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+    LogoutRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          format: int32
+        refreshExpiresIn:
+          type: integer
+          format: int32
+    TokenValidationResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        expiresAt:
+          type: string
+          format: date-time
+        roles:
+          type: array
+          items:
+            type: string
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        keycloakId:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        enabled:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        lastLogin:
+          type: string
+          format: date-time
+    FlixType:
+      type: string
+      enum: [MOVIE, TV_SERIES, DOCUMENTARY]
+    Tag:
+      type: object
+      properties:
+        name:
+          type: string
+        imdbCode:
+          type: string
+        favourite:
+          type: boolean
+    Poster:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        image:
+          type: string
+          format: byte
+          description: Base64 encoded image data.
+        flixId:
+          type: integer
+          format: int64
+    CastMemberSummary:
+      type: object
+      properties:
+        name:
+          type: string
+        imdbId:
+          type: string
+        favourite:
+          type: boolean
+    CastPhoto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        image:
+          type: string
+          format: byte
+        member:
+          $ref: '#/components/schemas/CastMemberSummary'
+    CastMember:
+      allOf:
+        - $ref: '#/components/schemas/CastMemberSummary'
+        - type: object
+          properties:
+            photo:
+              $ref: '#/components/schemas/CastPhoto'
+            flixSet:
+              type: array
+              items:
+                $ref: '#/components/schemas/FlixSummary'
+    FlixSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        title:
+          type: string
+        year:
+          type: integer
+          format: int32
+        type:
+          $ref: '#/components/schemas/FlixType'
+    Flix:
+      allOf:
+        - $ref: '#/components/schemas/FlixSummary'
+        - type: object
+          properties:
+            imdbId:
+              type: string
+            cast:
+              type: array
+              items:
+                $ref: '#/components/schemas/CastMember'
+            tags:
+              type: array
+              items:
+                $ref: '#/components/schemas/Tag'
+            poster:
+              $ref: '#/components/schemas/Poster'
+            rating:
+              type: integer
+              format: int32
+            size:
+              type: number
+              format: double
+            disk:
+              type: string
+            path:
+              type: string
+            deleted:
+              type: boolean
+              description: Indicates whether the title has been soft-deleted.
+    PageMetadata:
+      type: object
+      properties:
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        number:
+          type: integer
+    FlixPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Flix'
+        pageable:
+          type: object
+        totalPages:
+          type: integer
+        totalElements:
+          type: integer
+        last:
+          type: boolean
+        size:
+          type: integer
+        number:
+          type: integer
+        sort:
+          type: object
+        first:
+          type: boolean
+        numberOfElements:
+          type: integer
+        empty:
+          type: boolean
+    FlixDto:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        year:
+          type: integer
+          minimum: 1900
+          maximum: 2100
+        type:
+          $ref: '#/components/schemas/FlixType'
+        sizeInGB:
+          type: number
+          format: double
+    SearchParams:
+      type: object
+      properties:
+        pageNo:
+          type: integer
+        pageSize:
+          type: integer
+        sortBy:
+          type: string
+        sortOrder:
+          type: string
+          enum: [asc, desc]
+    FlixSearchParams:
+      allOf:
+        - $ref: '#/components/schemas/SearchParams'
+        - type: object
+          properties:
+            name:
+              type: string
+            type:
+              $ref: '#/components/schemas/FlixType'
+            year:
+              type: integer
+            imdbId:
+              type: string
+            size:
+              type: number
+              format: double
+            disk:
+              type: string
+            path:
+              type: string
+            deleted:
+              type: boolean
+    WatchListItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        flix:
+          $ref: '#/components/schemas/Flix'
+        watchOrder:
+          type: integer
+          format: int64
+    ImdbSearchResult:
+      type: object
+      properties:
+        imdbId:
+          type: string
+        title:
+          type: string
+        year:
+          type: integer
+        posterUrl:
+          type: string
+          format: uri
+    FlixImdbSearch:
+      type: object
+      properties:
+        flix:
+          $ref: '#/components/schemas/Flix'
+        matches:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImdbSearchResult'
+    RateLimitStatus:
+      type: object
+      properties:
+        host:
+          type: string
+        availableTokens:
+          type: integer
+          format: int64
+        description:
+          type: string
+          nullable: true
+    Recommendation:
+      type: object
+      properties:
+        flix:
+          $ref: '#/components/schemas/Flix'
+        score:
+          type: number
+          format: double
+    SourceLink:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        movieTitles:
+          type: array
+          items:
+            type: string
+        personNames:
+          type: array
+          items:
+            type: string
+    ChatResponse:
+      type: object
+      properties:
+        answer:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceLink'
+paths:
+  /api/auth/login:
+    post:
+      summary: Authenticate with username and password
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authentication succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Invalid credentials
+  /api/auth/refresh:
+    post:
+      summary: Refresh an access token
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Invalid refresh token
+  /api/auth/logout:
+    post:
+      summary: Invalidate a refresh token
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '200':
+          description: Logout acknowledged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+  /api/auth/validate:
+    get:
+      summary: Validate a bearer token
+      tags: [Authentication]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token is valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenValidationResponse'
+        '401':
+          description: Missing or invalid token
+  /user/me:
+    get:
+      summary: Retrieve the currently authenticated user
+      tags: [Users]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: User not authenticated
+  /v1/flix:
+    get:
+      summary: List flixes with pagination
+      tags: [Flix]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+          description: Zero-based page index.
+        - in: query
+          name: size
+          schema:
+            type: integer
+          description: Page size.
+        - in: query
+          name: sort
+          schema:
+            type: string
+          description: Sort definition (e.g. `name,asc`).
+      responses:
+        '200':
+          description: Paginated catalog entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlixPage'
+    post:
+      summary: Create a new flix entry
+      tags: [Flix]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlixDto'
+      responses:
+        '201':
+          description: Flix created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flix'
+        '400':
+          description: Validation error
+        '403':
+          description: Missing editor privileges
+  /v1/flix/stream:
+    get:
+      summary: Stream the full flix catalog as JSON
+      tags: [Flix]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Stream of flix entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Flix'
+        '403':
+          description: Admin role required
+  /v1/flix/{id}:
+    put:
+      summary: Update an existing flix entry
+      tags: [Flix]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlixDto'
+      responses:
+        '200':
+          description: Updated flix entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flix'
+        '404':
+          description: Flix not found
+  /v1/flix/search:
+    post:
+      summary: Search the catalog with structured filters
+      tags: [Flix]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlixSearchParams'
+      responses:
+        '200':
+          description: Matching flix results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Flix'
+  /v1/flix/searchByCast/{castId}:
+    post:
+      summary: Find flixes for a cast member
+      tags: [Flix]
+      parameters:
+        - in: path
+          name: castId
+          required: true
+          schema:
+            type: string
+          description: IMDb identifier of the cast member.
+      responses:
+        '200':
+          description: Matching flix entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Flix'
+  /v1/flix/imdb/next:
+    get:
+      summary: Retrieve the next catalog entry that needs IMDb reconciliation
+      tags: [Flix]
+      responses:
+        '200':
+          description: Candidate with IMDb search suggestions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlixImdbSearch'
+        '204':
+          description: No pending items
+  /v1/flix/{id}/imdb:
+    post:
+      summary: Assign an IMDb identifier to a flix
+      tags: [Flix]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - in: query
+          name: imdbId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: IMDb identifier stored
+        '404':
+          description: Flix not found
+  /v1/cast:
+    get:
+      summary: Search or list cast members
+      tags: [Cast]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: name
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: size
+          schema:
+            type: integer
+        - in: query
+          name: sortBy
+          schema:
+            type: string
+        - in: query
+          name: direction
+          schema:
+            type: string
+            enum: [asc, desc]
+      responses:
+        '200':
+          description: Cast members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CastMember'
+        '401':
+          description: Authentication required
+  /v1/cast/{id}:
+    get:
+      summary: Retrieve a cast member by identifier
+      tags: [Cast]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cast member profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CastMember'
+        '404':
+          description: Cast member not found
+  /v1/cast/favourites:
+    get:
+      summary: List favourite cast members
+      tags: [Cast]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Favourite cast list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CastMember'
+  /v1/cast/{id}/favourite:
+    post:
+      summary: Mark a cast member as favourite
+      tags: [Cast]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Favourite recorded
+    delete:
+      summary: Remove a cast member from favourites
+      tags: [Cast]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Favourite removed
+  /v1/tags:
+    get:
+      summary: Search tags by name
+      tags: [Tags]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: name
+          schema:
+            type: string
+          description: Optional substring to match.
+      responses:
+        '200':
+          description: Matching tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tag'
+  /v1/tags/{name}/flixes:
+    get:
+      summary: List flixes associated with a tag
+      tags: [Tags]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Related flix entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Flix'
+  /v1/tags/favourites:
+    get:
+      summary: Retrieve favourite tags
+      tags: [Tags]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Favourite tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tag'
+  /v1/tags/{name}/favourite:
+    post:
+      summary: Mark a tag as favourite
+      tags: [Tags]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Favourite recorded
+    delete:
+      summary: Remove a tag from favourites
+      tags: [Tags]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Favourite removed
+  /v1/watchlist:
+    get:
+      summary: Retrieve the personal watch list
+      tags: [Watchlist]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Watch list items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WatchListItem'
+    post:
+      summary: Add an entry to the watch list
+      tags: [Watchlist]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WatchListItem'
+      responses:
+        '200':
+          description: Item added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchListItem'
+  /v1/watchlist/{id}:
+    delete:
+      summary: Remove a watch list entry
+      tags: [Watchlist]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Item removed
+  /api/v1/rate-limits/status:
+    get:
+      summary: Inspect rate limiter buckets
+      tags: [Rate Limits]
+      responses:
+        '200':
+          description: Token availability for known hosts
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: '#/components/schemas/RateLimitStatus'
+  /api/v1/rate-limits/status/{host}:
+    get:
+      summary: Inspect rate limiter status for a host
+      tags: [Rate Limits]
+      parameters:
+        - in: path
+          name: host
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Rate limit status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitStatus'
+  /api/v1/rate-limits/reset/{host}:
+    post:
+      summary: Reset a host-specific rate limiter
+      tags: [Rate Limits]
+      responses:
+        '200':
+          description: Reset acknowledged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+  /api/v1/rate-limits/reset:
+    post:
+      summary: Reset all supported rate limiters
+      tags: [Rate Limits]
+      responses:
+        '200':
+          description: Reset acknowledged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+  /api/recommendations/{flixId}/similar:
+    get:
+      summary: Retrieve related flixes by relevancy
+      tags: [Recommendations]
+      parameters:
+        - in: path
+          name: flixId
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: minScore
+          schema:
+            type: number
+            format: double
+            default: 0.3
+      responses:
+        '200':
+          description: Recommended titles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recommendation'
+  /api/chat:
+    post:
+      summary: Ask the movie research assistant
+      tags: [Chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Structured assistant response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+  /api/chat/stream:
+    get:
+      summary: Stream chat completion tokens as Server-Sent Events
+      tags: [Chat]
+      parameters:
+        - in: query
+          name: message
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Event stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+security:
+  - bearerAuth: []
