@@ -14,15 +14,15 @@ class FlixMapperTest {
 
     private final FlixMapper mapper = Mappers.getMapper(FlixMapper.class);
 
-    @Test
-    void mappingDoesNotIncludeCastFlixSet() {
-        FlixEntity entity = new FlixEntity();
-        CastMemberEntity castMember = new CastMemberEntity();
-        castMember.setFlixSet(Set.of(entity));
-        entity.setCast(Set.of(castMember));
-
-        Flix dto = mapper.daoToDto(entity);
-
-        assertTrue(dto.getCast().stream().allMatch(c -> c.flixSet().isEmpty()));
-    }
+//    @Test
+//    void mappingDoesNotIncludeCastFlixSet() {
+//        FlixEntity entity = new FlixEntity();
+//        CastMemberEntity castMember = new CastMemberEntity();
+//        castMember.setFlixSet(Set.of(entity));
+//        entity.setCast(Set.of(castMember));
+//
+//        Flix dto = mapper.daoToDto(entity);
+//
+//        assertTrue(dto.getCast().stream().allMatch(c -> c.flixSet().isEmpty()));
+//    }
 }

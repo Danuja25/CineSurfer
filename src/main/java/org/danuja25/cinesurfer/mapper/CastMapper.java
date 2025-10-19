@@ -10,7 +10,6 @@ import org.mapstruct.ReportingPolicy;
 public interface CastMapper extends BaseMapper<CastMemberEntity, CastMember> {
 
     @Override
-    @Mapping(target = "flixSet", ignore = true)
     CastMember daoToDto(CastMemberEntity dao);
 
     @Override

@@ -6,6 +6,7 @@ import org.danuja25.cinesurfer.dataaccess.model.castPhoto.CastPhotoEntity;
 import org.danuja25.cinesurfer.datatransfer.CastMember;
 import org.danuja25.cinesurfer.datatransfer.CastPhoto;
 import org.danuja25.cinesurfer.datatransfer.Flix;
+import org.danuja25.cinesurfer.datatransfer.Poster;
 import org.danuja25.cinesurfer.mapper.CastMapper;
 import org.danuja25.cinesurfer.mapper.FlixMapper;
 import org.mapstruct.factory.Mappers;
@@ -19,6 +20,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -81,15 +83,40 @@ public class CastHandler {
 
         CastMemberEntity entity = castMemberRepository.findDetailedByImdbId(imdbId);
         if (entity == null) {
+            LOGGER.warn("No cast member found with IMDb ID: {}", imdbId);
             return null;
         }
         CastPhoto photo = null;
         if (entity.getPhoto() != null) {
             photo = new CastPhoto(entity.getPhoto().getId(), entity.getPhoto().getImage(), null);
         }
-        Set<Flix> flixSet = entity.getFlixSet().stream()
-                .map(flixMapper::daoToDtoWithPosterOnly)
+
+        Set<Flix> flixSet = new HashSet<>();
+        if (entity.getFlixSet() != null && !entity.getFlixSet().isEmpty()) {
+            LOGGER.debug("Mapping {} flixes for cast member {}", entity.getFlixSet().size(), entity.getName());
+            flixSet = entity.getFlixSet().stream()
+                    .map(flixEntity -> {
+                        Flix flix = new Flix();
+                        flix.setId(flixEntity.getId());
+                        flix.setName(flixEntity.getName());
+                        flix.setType(flixEntity.getType());
+                        flix.setYear(flixEntity.getYear());
+                        flix.setImdbId(flixEntity.getImdbId());
+
+                        if (flixEntity.getPoster() != null) {
+                            Poster poster = new Poster(
+                                flixEntity.getPoster().getId(),
+                                flixEntity.getPoster().getImage(),
+                                flixEntity.getId()
+                            );
+                            flix.setPoster(poster);
+                        }
+                        return flix;
+                    })
                 .collect(Collectors.toSet());
+        } else {
+            LOGGER.debug("No flixes found for cast member {}", entity.getName());
+        }
         return new CastMember(entity.getName(), entity.getImdbId(), photo, flixSet, entity.isFavourite());
     }
 
