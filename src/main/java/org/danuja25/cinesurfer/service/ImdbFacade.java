@@ -85,8 +85,6 @@ public class ImdbFacade {
 
         // Step 1: Find IMDb ID if missing (with retry)
         if (StringUtils.isBlank(flix.getImdbId())) {
-            LOGGER.debug("Finding IMDb ID for: {}", flix.getName());
-
             try {
                 Optional<String> imdbId = retryService.executeWithImdbRetry(
                         () -> crawler.findImdbId(flix),
@@ -118,7 +116,7 @@ public class ImdbFacade {
             return false;
         }
 
-        boolean overallSuccess = true;
+        var overallSuccess = true;
 
         // Step 2: Fill cast and tags (with retry)
         if ((flix.getCast() == null || flix.getCast().isEmpty()) ||

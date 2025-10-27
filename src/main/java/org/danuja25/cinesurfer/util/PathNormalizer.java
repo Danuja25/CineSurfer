@@ -51,6 +51,32 @@ public class PathNormalizer {
         return path.replace('\\', '/').toLowerCase();
     }
 
+    public String toWindowsPath(String path) {
+        if (path == null || path.isEmpty()) {
+            return path;
+        }
+
+        // Check for Docker special path pattern (e.g., /mnt/drive-c-backup/...)
+        Matcher dockerSpecialMatcher = DOCKER_SPECIAL_PATH_PATTERN.matcher(path);
+        if (dockerSpecialMatcher.matches()) {
+            String driveLetter = dockerSpecialMatcher.group(1).toUpperCase();
+            String subfolder = dockerSpecialMatcher.group(2);
+            String relativePath = dockerSpecialMatcher.group(3).replace('/', '\\');
+            return driveLetter + ":\\" + subfolder + "\\" + relativePath;
+        }
+
+        // Check for Docker standard path pattern (e.g., /mnt/drive-p/...)
+        Matcher dockerMatcher = DOCKER_PATH_PATTERN.matcher(path);
+        if (dockerMatcher.matches()) {
+            String driveLetter = dockerMatcher.group(1).toUpperCase();
+            String relativePath = dockerMatcher.group(2).replace('/', '\\');
+            return driveLetter + ":\\" + relativePath;
+        }
+
+        // If already in Windows format or unrecognized format, return as-is with backslashes
+        return path.replace('/', '\\');
+    }
+
     public boolean pathsEqual(String path1, String path2) {
         if (path1 == null && path2 == null) {
             return true;

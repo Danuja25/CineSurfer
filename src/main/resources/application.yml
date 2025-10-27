@@ -105,6 +105,11 @@ cinesurfer:
     max-concurrent-jobs: 5
     retry-attempts: 3
     retry-delay: 5000
+  groq:
+    api-key: ${GROQ_API_KEY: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}
+    requests-per-minute: 20
+    batch-size: 50
+    enabled: ${GROQ_ENABLED:true}
 
 app:
   cors:
@@ -158,3 +163,5 @@ external:
     apiKey: ${BRAVE_API_KEY:}
   tmdb:
     apiKey: ${TMDB_API_KEY:}
+  groq:
+    apiKey: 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

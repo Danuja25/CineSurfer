@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.ReentrantLock;
+
 import org.danuja25.cinesurfer.dataaccess.model.SurferProps;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.MappingResult;
@@ -16,6 +17,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+
+import static java.util.Objects.nonNull;
 
 @Service
 public class MapperService {
@@ -32,6 +35,8 @@ public class MapperService {
     private final FlixMetrics flixMetrics;
     private final ReentrantLock mappingLock = new ReentrantLock(true);
     private final int batchSize;
+    private final GroqEnrichmentService groqEnrichmentService;
+    private final boolean groqEnabled;
 
     public MapperService(FileService fileService,
                          FlixService flixService,
@@ -41,7 +46,9 @@ public class MapperService {
                          FileSystemService fileSystemService,
                          SurferProps props,
                          FlixMetrics flixMetrics,
-                         @Value("${cinesurfer.file-scanning.batch-size:100}") int batchSize) {
+                         GroqEnrichmentService groqEnrichmentService,
+                         @Value("${cinesurfer.file-scanning.batch-size:100}") int batchSize,
+                         @Value("${cinesurfer.groq.enabled:true}") boolean groqEnabled) {
         this.fileService = fileService;
         this.flixService = flixService;
         this.flixHandler = flixHandler;
@@ -50,7 +57,9 @@ public class MapperService {
         this.fileSystemService = fileSystemService;
         this.props = props;
         this.flixMetrics = flixMetrics;
+        this.groqEnrichmentService = groqEnrichmentService;
         this.batchSize = batchSize;
+        this.groqEnabled = groqEnabled;
     }
 
     public void map() {
@@ -63,7 +72,7 @@ public class MapperService {
         if (!mappingLock.tryLock()) {
             LOGGER.warn("Mapping already in progress, skipping");
             return CompletableFuture.completedFuture(
-                new MappingResult("Mapping already in progress", 0)
+                    new MappingResult("Mapping already in progress", 0)
             );
         }
 
@@ -77,38 +86,41 @@ public class MapperService {
 
             LOGGER.info("File system scan complete. Found {} flixes on disk", diskFlixes.size());
 
-            // Load repository flixes WITHOUT poster and cast to save memory
             LOGGER.info("Loading existing flixes from repository...");
             List<Flix> repositoryFlixes = new ArrayList<>(
-                flixHandler.getAllFlixesWithoutPosterAndCast()
+                    flixHandler.getAllFlixesWithoutPosterAndCast()
             );
             LOGGER.info("Loaded {} flixes from repository", repositoryFlixes.size());
 
-            // Identify new flixes
             LOGGER.info("Identifying new flixes...");
             List<Flix> newFlixes = identifyNewFlixes(diskFlixes, repositoryFlixes);
 
-            // Clear diskFlixes to free memory
+            if (groqEnabled) {
+                LOGGER.info("Step 2: Starting Groq enrichment for flixes without IMDb ID...");
+                GroqEnrichmentService.EnrichmentResult groqResult =
+                        groqEnrichmentService.deriveDetailsOfFlixesWithoutImdbId(newFlixes).get();
+            } else {
+                LOGGER.info("Groq enrichment disabled, skipping to IMDb mapping");
+            }
+
             diskFlixes.clear();
             diskFlixes = null;
-            System.gc(); // Suggest garbage collection
+            System.gc();
 
             if (newFlixes.isEmpty()) {
                 LOGGER.info("No new flixes found");
                 return CompletableFuture.completedFuture(
-                    new MappingResult("No new flixes found", 0)
+                        new MappingResult("No new flixes found", 0)
                 );
             }
 
             LOGGER.info("Found {} new flixes to process", newFlixes.size());
 
-            // Process in batches
             List<CompletableFuture<ProcessingResult>> batchFutures = processBatches(
-                newFlixes,
-                repositoryFlixes
+                    newFlixes,
+                    repositoryFlixes
             );
 
-            // Wait for all batches and count successes
             for (CompletableFuture<ProcessingResult> future : batchFutures) {
                 try {
                     ProcessingResult result = future.get();
@@ -116,7 +128,7 @@ public class MapperService {
                         totalProcessed += result.processedCount();
                     } else {
                         LOGGER.warn("Batch processing failed: {}", result.errorMessage());
-            }
+                    }
                 } catch (Exception e) {
                     LOGGER.error("Error waiting for batch completion", e);
                 }
@@ -124,32 +136,30 @@ public class MapperService {
 
             LOGGER.info("Mapping complete. Processed {} flixes", totalProcessed);
             return CompletableFuture.completedFuture(
-                new MappingResult("Successfully processed", totalProcessed)
+                    new MappingResult("Successfully processed", totalProcessed)
             );
 
         } catch (OutOfMemoryError e) {
             LOGGER.error("Out of memory during mapping. Processed {} flixes before failure",
-                       totalProcessed);
+                    totalProcessed);
             return CompletableFuture.completedFuture(
-                new MappingResult("Out of memory after processing " + totalProcessed + " flixes",
-                                totalProcessed)
+                    new MappingResult("Out of memory after processing " + totalProcessed + " flixes",
+                            totalProcessed)
             );
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             LOGGER.warn("Mapping interrupted. Processed {} flixes", totalProcessed);
             return CompletableFuture.completedFuture(
-                new MappingResult("Mapping interrupted", totalProcessed)
+                    new MappingResult("Mapping interrupted", totalProcessed)
             );
         } catch (Exception e) {
             LOGGER.error("Mapping failed after processing {} flixes", totalProcessed, e);
             return CompletableFuture.completedFuture(
-                new MappingResult("Mapping failed: " + e.getMessage(), totalProcessed)
+                    new MappingResult("Mapping failed: " + e.getMessage(), totalProcessed)
             );
         } finally {
             flixMetrics.decrementActiveJobs();
             mappingLock.unlock();
-
-            // Force garbage collection after mapping
             System.gc();
         }
     }
@@ -181,10 +191,10 @@ public class MapperService {
         LOGGER.info("Refreshing from disk (includeIncomplete: {})", includeIncomplete);
 
         List<Flix> newFlixes = fileService.refreshFromDisk(
-            flixHandler,
-            diskFlixes,
-            repositoryFlixes,
-            includeIncomplete
+                flixHandler,
+                diskFlixes,
+                repositoryFlixes,
+                includeIncomplete
         );
 
         LOGGER.info("Identified {} new flixes", newFlixes.size());
@@ -196,7 +206,7 @@ public class MapperService {
         int totalBatches = (int) Math.ceil((double) newFlixes.size() / batchSize);
 
         LOGGER.info("Processing {} flixes in {} batches of size {}",
-                   newFlixes.size(), totalBatches, batchSize);
+                newFlixes.size(), totalBatches, batchSize);
 
         for (int i = 0; i < newFlixes.size(); i += batchSize) {
             int batchNum = (i / batchSize) + 1;
@@ -206,15 +216,15 @@ public class MapperService {
             LOGGER.info("Starting batch {}/{} ({} flixes)", batchNum, totalBatches, batch.size());
 
             CompletableFuture<ProcessingResult> future =
-                dataProcessingService.processNewFlixes(batch, repositoryFlixes);
+                    dataProcessingService.processNewFlixes(batch, repositoryFlixes);
 
             future.thenAccept(result -> {
                 if (result.success()) {
                     LOGGER.info("Batch {}/{} completed successfully ({} flixes)",
-                               batchNum, totalBatches, result.processedCount());
+                            batchNum, totalBatches, result.processedCount());
                 } else {
                     LOGGER.warn("Batch {}/{} failed: {}",
-                               batchNum, totalBatches, result.errorMessage());
+                            batchNum, totalBatches, result.errorMessage());
                 }
 
                 // Suggest GC after each batch

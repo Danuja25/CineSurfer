@@ -27,6 +27,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import static java.util.Objects.isNull;
 import static org.apache.commons.lang3.StringUtils.isBlank;
@@ -146,21 +147,11 @@ public class ImdbCrawler {
         return results;
     }
 
-    /**
-     * Convenience overload returning the first 10 results from IMDb.
-     */
     public List<ImdbSearchResult> searchImdb(Flix flix) {
         return searchImdb(flix, 10);
     }
 
-    /**
-     * Populate cast and tag information for the given flix by scraping the
-     * public IMDb title and keywords pages using simple HTTP requests and
-     * HTML parsing. Any discovered {@link CastMemberEntity} and {@link Tag}
-     * instances are persisted and linked to the supplied flix.
-     *
-     * @param flix flix whose cast and tags should be looked up
-     */
+    @Transactional(readOnly = true)
     @Cacheable(value = "imdb-cast-tags", key = "#flix.imdbId", unless = "#flix.imdbId == null")
     public Flix fillCastAndTags(Flix flix) {
         if (flix == null || flix.getImdbId() == null || flix.getImdbId().isBlank()) {
@@ -191,6 +182,7 @@ public class ImdbCrawler {
                                 name, castId, flix.getName());
                     }
                 }
+                LOGGER.info("Number of cast found for {} : {}", flix.getName(), cast.size());
                 flix.setCast(cast);
             } catch (Exception e) {
                 LOGGER.error("Unable to populate cast for {}", flix.getName(), e);
@@ -208,6 +200,7 @@ public class ImdbCrawler {
                     tag.setImdbCode(extractTagCode(tagElement.attr("href")));
                     tags.add(tag);
                 }
+                LOGGER.info("Number of tags found for {} : {}", flix.getName(), tags.size());
                 flix.setTags(tags);
             } catch (Exception e) {
                 LOGGER.error("Unable to populate tags for {}", flix.getName(), e);

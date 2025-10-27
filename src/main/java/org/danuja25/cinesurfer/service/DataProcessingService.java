@@ -81,9 +81,8 @@ public class DataProcessingService {
                 .forEach(flix -> repoFlixMap.put(flix.getImdbId(), flix));
         newFlixes.stream()
                 .filter(Objects::nonNull)
-                .filter(flix -> StringUtils.isNotBlank(flix.getImdbId()))
                 .filter(flix -> repoFlixMap.containsKey(flix.getImdbId()))
-                .forEach(flix -> duplicates.add(flix));
+                .forEach(duplicates::add);
         newFlixes.removeAll(duplicates);
     }
 }

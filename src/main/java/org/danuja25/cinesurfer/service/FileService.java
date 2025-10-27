@@ -77,6 +77,8 @@ public class FileService {
                     return !pathsFromRepo.contains(normalizedPath);
                 })
                 .forEach(flix -> {
+                    var windowsPath = pathNormalizer.toWindowsPath(flix.getPath());
+                    flix.setPath(windowsPath);
                     newFlixes.add(flix);
                     log.info("Added: {} {}", flix.getName(), flix.getPath());
                 });
