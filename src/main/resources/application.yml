@@ -69,6 +69,11 @@ spring:
           max-active: 8
           max-idle: 8
           min-idle: 0
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
   cache:
     type: redis
     redis:
@@ -134,7 +139,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus,loggers
+        include: health,info,prometheus,metrics,loggers
       base-path: /actuator
   endpoint:
     health:
@@ -144,6 +149,8 @@ management:
     export:
       prometheus:
         enabled: true
+    tags:
+      application: cinesurfer
   health:
     redis:
       enabled: true
