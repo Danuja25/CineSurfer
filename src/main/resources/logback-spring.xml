@@ -1,33 +1,61 @@
 <configuration>
-    <springProfile name="!prod">
-        <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
-            <encoder>
-                <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
-            </encoder>
-        </appender>
-        <root level="INFO">
-            <appender-ref ref="STDOUT"/>
-        </root>
-    </springProfile>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <springProperty scope="context" name="BOOTSTRAP_SERVERS" source="spring.kafka.bootstrap-servers" defaultValue="localhost:9092"/>
 
-    <!-- Production Profile - Docker optimized -->
+    <appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <shortenedLoggerNameLength>36</shortenedLoggerNameLength>
+        </encoder>
+    </appender>
+
+    <appender name="KAFKA" class="net.logstash.logback.appender.LoggingEventKafkaAppender">
+        <topic>application-logs</topic>
+        <keyEncoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>%logger{36}</pattern>
+        </keyEncoder>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder"/>
+        <kafkaProducerConfig>
+            <entry>
+                <key>bootstrap.servers</key>
+                <value>${BOOTSTRAP_SERVERS}</value>
+            </entry>
+            <entry>
+                <key>key.serializer</key>
+                <value>org.apache.kafka.common.serialization.StringSerializer</value>
+            </entry>
+            <entry>
+                <key>value.serializer</key>
+                <value>org.apache.kafka.common.serialization.StringSerializer</value>
+            </entry>
+            <entry>
+                <key>acks</key>
+                <value>1</value>
+            </entry>
+            <entry>
+                <key>linger.ms</key>
+                <value>25</value>
+            </entry>
+            <entry>
+                <key>retries</key>
+                <value>3</value>
+            </entry>
+        </kafkaProducerConfig>
+    </appender>
+
+    <appender name="ASYNC_CONSOLE" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>512</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <appender-ref ref="CONSOLE_JSON"/>
+    </appender>
+
+    <appender name="ASYNC_KAFKA" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>2048</queueSize>
+        <includeCallerData>false</includeCallerData>
+        <appender-ref ref="KAFKA"/>
+    </appender>
+
     <springProfile name="prod">
-        <!-- Console Appender - Docker captures this -->
-        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
-            <encoder>
-                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
-            </encoder>
-        </appender>
-
-        <!-- Async wrapper for better performance -->
-        <appender name="ASYNC_CONSOLE" class="ch.qos.logback.classic.AsyncAppender">
-            <queueSize>512</queueSize>
-            <discardingThreshold>0</discardingThreshold>
-            <appender-ref ref="CONSOLE"/>
-        </appender>
-
-        <!-- File Appender - Optional, for persistence inside container -->
-        <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <appender name="FILE_JSON" class="ch.qos.logback.core.rolling.RollingFileAppender">
             <file>/var/log/cinesurfer/application.log</file>
             <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
                 <fileNamePattern>/var/log/cinesurfer/application.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
@@ -35,26 +63,25 @@
                 <maxHistory>7</maxHistory>
                 <totalSizeCap>1GB</totalSizeCap>
             </rollingPolicy>
-            <encoder>
-                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
-            </encoder>
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder"/>
         </appender>
 
-        <!-- Root logger - CONSOLE is primary for Docker -->
+        <appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
+            <queueSize>1024</queueSize>
+            <appender-ref ref="FILE_JSON"/>
+        </appender>
+
         <root level="INFO">
             <appender-ref ref="ASYNC_CONSOLE"/>
-            <appender-ref ref="FILE"/>
+            <appender-ref ref="ASYNC_KAFKA"/>
+            <appender-ref ref="ASYNC_FILE"/>
         </root>
+    </springProfile>
 
-        <!-- Application-specific loggers -->
-        <logger name="org.danuja25.cinesurfer" level="INFO" additivity="false">
+    <springProfile name="!prod">
+        <root level="INFO">
             <appender-ref ref="ASYNC_CONSOLE"/>
-            <appender-ref ref="FILE"/>
-        </logger>
-
-        <!-- Framework loggers -->
-        <logger name="org.springframework" level="WARN"/>
-        <logger name="org.hibernate" level="WARN"/>
-        <logger name="org.springframework.web" level="INFO"/>
+            <appender-ref ref="ASYNC_KAFKA"/>
+        </root>
     </springProfile>
 </configuration>

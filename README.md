@@ -15,6 +15,11 @@ Run:
 Docker Compose:
 - `docker-compose up --build` now brings up the application together with supporting services (MySQL, Redis, Keycloak, Nginx, Prometheus, and Grafana). Keycloak is exposed at http://localhost:8081 for realm administration.
 
+Observability:
+- Spring Boot Actuator is available at `http://localhost:8080/actuator`. Health (`/actuator/health`) and Prometheus metrics (`/actuator/prometheus`) are exposed by default.
+- Logs are emitted in JSON format to the console and to the Kafka topic `application-logs` (see the bundled Kafka broker at `localhost:9092`).
+- Prometheus scrapes the application and the Kafka Exporter. Grafana is automatically provisioned with a "CineSurfer Observability" dashboard (under the *CineSurfer* folder) showing chat traffic, request latency, relevancy batch metrics, and Kafka consumer lag. Importing the dashboard manually is as simple as uploading `monitoring/grafana/provisioning/dashboards/cinesurfer-observability.json` if you are using an existing Grafana instance.
+
 API:
 - POST /api/chat
   {

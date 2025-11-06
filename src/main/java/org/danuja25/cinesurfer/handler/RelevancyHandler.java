@@ -7,6 +7,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.Timer.Sample;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
 import org.danuja25.cinesurfer.dataaccess.model.relevancy.RelevancyEntity;
@@ -36,19 +40,28 @@ public class RelevancyHandler {
     private final ApplicationContext applicationContext;
     private final FlixMapper flixMapper;
     private final RelevancyMapper relevancyMapper;
+    private final MeterRegistry meterRegistry;
+    private final Counter relevancyBatchCounter;
+    private final Counter relevancyEntityCounter;
+    private final Timer relevancyBatchTimer;
     private final AtomicReference<List<Flix>> comparisonCache = new AtomicReference<>();
 
     @Autowired
     public RelevancyHandler(RelevancyRepository relevancyRepository,
                             FlixRepository flixRepository,
                             MovieRelevancyService relevancyService,
-                            ApplicationContext applicationContext) {
+                            ApplicationContext applicationContext,
+                            MeterRegistry meterRegistry) {
         this.relevancyRepository = relevancyRepository;
         this.flixRepository = flixRepository;
         this.relevancyService = relevancyService;
         this.applicationContext = applicationContext;
         this.flixMapper = Mappers.getMapper(FlixMapper.class);
         this.relevancyMapper = Mappers.getMapper(RelevancyMapper.class);
+        this.meterRegistry = meterRegistry;
+        this.relevancyBatchCounter = meterRegistry.counter("cinesurfer_relevancy_batches_total");
+        this.relevancyEntityCounter = meterRegistry.counter("cinesurfer_relevancies_processed_total");
+        this.relevancyBatchTimer = meterRegistry.timer("cinesurfer_relevancy_batch_duration");
     }
 
     public List<RecommendationDto> getRelevantFlixes(long flixId, int limit, double minScore) {
@@ -144,6 +157,7 @@ public class RelevancyHandler {
 
     @Async
     public CompletableFuture<Void> processBatch(List<Flix> batch) {
+        Sample sample = Timer.start(meterRegistry);
         List<RelevancyEntity> relevancies = new ArrayList<>();
         List<Flix> comparisons = getAllFlixesForComparison();
         for (Flix flix : batch) {
@@ -157,6 +171,11 @@ public class RelevancyHandler {
         if (!relevancies.isEmpty()) {
             relevancyRepository.saveAll(relevancies);
         }
+        relevancyBatchCounter.increment();
+        if (!relevancies.isEmpty()) {
+            relevancyEntityCounter.increment(relevancies.size());
+        }
+        sample.stop(relevancyBatchTimer);
         return CompletableFuture.completedFuture(null);
     }
 
