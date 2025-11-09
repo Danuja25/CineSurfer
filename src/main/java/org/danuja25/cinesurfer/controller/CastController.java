@@ -39,14 +39,14 @@ public class CastController {
     }
 
     @PostMapping("/{id}/favourite")
-    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
+    @PreAuthorize("hasRole('VIEWER') or hasRole('EDITOR')")
     public ResponseEntity<Void> addFavourite(@PathVariable("id") String castId) {
         castService.markFavourite(castId);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}/favourite")
-    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
+    @PreAuthorize("hasRole('VIEWER') or hasRole('EDITOR')")
     public ResponseEntity<Void> removeFavourite(@PathVariable("id") String castId) {
         castService.unmarkFavourite(castId);
         return ResponseEntity.ok().build();

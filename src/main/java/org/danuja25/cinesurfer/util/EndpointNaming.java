@@ -6,4 +6,5 @@ public class EndpointNaming {
     public static final String CAST = VERSION +"/cast";
     public static final String WATCH_LIST = VERSION + "/watchlist";
     public static final String TAG = VERSION + "/tags";
+    public static final String MAPPING = VERSION + "/mapping";
 }

@@ -204,7 +204,7 @@ services:
       start_period: 90s
 
   zookeeper:
-    image: bitnami/zookeeper:3.9
+    image: bitnamilegacy/zookeeper:latest
     container_name: cinesurfer-zookeeper
     environment:
       - ALLOW_ANONYMOUS_LOGIN=yes
@@ -217,11 +217,12 @@ services:
     restart: unless-stopped
 
   kafka:
-    image: bitnami/kafka:3.6
+    image: bitnamilegacy/kafka:latest
     container_name: cinesurfer-kafka
     ports:
       - "9092:9092"
     environment:
+      - KAFKA_ENABLE_KRAFT=no
       - KAFKA_CFG_ZOOKEEPER_CONNECT=zookeeper:2181
       - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,PLAINTEXT_HOST://:29092
       - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,PLAINTEXT_HOST://host.docker.internal:9092

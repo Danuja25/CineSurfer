@@ -5,6 +5,7 @@ import io.github.bucket4j.BandwidthBuilder;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.Refill;
 import org.danuja25.cinesurfer.datatransfer.Flix;
+import org.danuja25.cinesurfer.datatransfer.FlixMetadata;
 import org.danuja25.cinesurfer.handler.FlixHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,15 +35,18 @@ public class GroqEnrichmentService {
     private final FlixHandler flixHandler;
     private final Bucket rateLimitBucket;
     private final int batchSize;
+    private final boolean enabled;
 
     public GroqEnrichmentService(
             GroqApiService groqApiService,
             FlixHandler flixHandler,
             @Value("${cinesurfer.groq.requests-per-minute:20}") int requestsPerMinute,
-            @Value("${cinesurfer.groq.batch-size:50}") int batchSize) {
+            @Value("${cinesurfer.groq.batch-size:50}") int batchSize,
+            @Value("${cinesurfer.groq.enabled:true}") boolean enabled) {
         this.groqApiService = groqApiService;
         this.flixHandler = flixHandler;
         this.batchSize = batchSize;
+        this.enabled = enabled;
 
         var limit = Bandwidth.builder().capacity(requestsPerMinute).refillIntervally(requestsPerMinute, Duration.ofMinutes(1)).build();
         this.rateLimitBucket = Bucket.builder().addLimit(limit).build();
@@ -53,10 +57,16 @@ public class GroqEnrichmentService {
 
     @Async
     public CompletableFuture<EnrichmentResult> deriveDetailsOfFlixesWithoutImdbId(final List<Flix> newFlixes) {
-        LOGGER.info("Starting Groq enrichment for flixes without IMDb ID");
 
-        if (newFlixes.isEmpty()) {
-            LOGGER.info("No flixes found without IMDb ID");
+        if (!enabled) {
+            LOGGER.info("Groq enrichment is disabled");
+            return CompletableFuture.completedFuture(
+                    new EnrichmentResult(0, 0, 0, "Groq enrichment is disabled")
+            );
+        }
+
+        if (newFlixes == null || newFlixes.isEmpty()) {
+            LOGGER.info("No flixes provided for enrichment");
             return CompletableFuture.completedFuture(
                     new EnrichmentResult(0, 0, 0, "No flixes to process")
             );
@@ -80,7 +90,7 @@ public class GroqEnrichmentService {
             LOGGER.info("Processing batch {}/{} ({} flixes)", batchNum, totalBatches, batch.size());
 
             for (Flix flix : batch) {
-                if(isNull(flix.getId()) || (flix.getId() < 1) || nonNull(flix.getImdbId())) {
+                if (isNull(flix.getId()) || (flix.getId() < 1) || nonNull(flix.getImdbId())) {
                     continue;
                 }
                 try {
@@ -88,17 +98,17 @@ public class GroqEnrichmentService {
                     rateLimitBucket.asBlocking().consume(1);
 
                     // Extract metadata using Groq
-                    GroqApiService.FlixMetadata metadata =
+                    FlixMetadata metadata =
                             groqApiService.extractMetadataFromPath(flix.getPath());
 
-                    if (metadata != null && metadata.getName() != null && metadata.getYear() != null) {
-                        flix.setName(metadata.getName());
-                        flix.setYear(metadata.getYear());
+                    if (metadata != null && metadata.name() != null && metadata.year() != null) {
+                        flix.setName(metadata.name());
+                        flix.setYear(metadata.year());
                         updatedFlixes.add(flix);
                         successCount.incrementAndGet();
 
                         LOGGER.debug("Successfully extracted metadata for flix ID {}: {} ({})",
-                                flix.getId(), metadata.getName(), metadata.getYear());
+                                flix.getId(), metadata.name(), metadata.year());
                     } else {
                         LOGGER.warn("Could not extract metadata for flix ID {}: {}",
                                 flix.getId(), flix.getPath());
@@ -160,16 +170,16 @@ public class GroqEnrichmentService {
             // Wait for rate limit token
             rateLimitBucket.asBlocking().consume(1);
 
-            GroqApiService.FlixMetadata metadata =
+            FlixMetadata metadata =
                     groqApiService.extractMetadataFromPath(flix.getPath());
 
-            if (metadata != null && metadata.getName() != null && metadata.getYear() != null) {
-                flix.setName(metadata.getName());
-                flix.setYear(metadata.getYear());
+            if (metadata != null && metadata.name() != null && metadata.year() != null) {
+                flix.setName(metadata.name());
+                flix.setYear(metadata.year());
                 flixHandler.saveAll(List.of(flix));
 
                 LOGGER.info("Successfully enriched flix ID {}: {} ({})",
-                        flix.getId(), metadata.getName(), metadata.getYear());
+                        flix.getId(), metadata.name(), metadata.year());
                 return true;
             }
 

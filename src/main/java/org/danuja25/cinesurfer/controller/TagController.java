@@ -35,14 +35,14 @@ public class TagController {
     }
 
     @PostMapping("/{name}/favourite")
-    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
+    @PreAuthorize("hasRole('VIEWER') or hasRole('EDITOR')")
     public ResponseEntity<Void> addFavourite(@PathVariable("name") String name) {
         tagService.markFavourite(name);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{name}/favourite")
-    @PreAuthorize("hasRole('ROLE_VIEWER') or hasRole('ROLE_EDITOR')")
+    @PreAuthorize("hasRole('VIEWER') or hasRole('EDITOR')")
     public ResponseEntity<Void> removeFavourite(@PathVariable("name") String name) {
         tagService.unmarkFavourite(name);
         return ResponseEntity.ok().build();

@@ -8,50 +8,21 @@
         </encoder>
     </appender>
 
-    <appender name="KAFKA" class="net.logstash.logback.appender.LoggingEventKafkaAppender">
-        <topic>application-logs</topic>
-        <keyEncoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
-            <pattern>%logger{36}</pattern>
-        </keyEncoder>
+    <appender name="KAFKA" class="com.github.danielwegener.logback.kafka.KafkaAppender">
         <encoder class="net.logstash.logback.encoder.LogstashEncoder"/>
-        <kafkaProducerConfig>
-            <entry>
-                <key>bootstrap.servers</key>
-                <value>${BOOTSTRAP_SERVERS}</value>
-            </entry>
-            <entry>
-                <key>key.serializer</key>
-                <value>org.apache.kafka.common.serialization.StringSerializer</value>
-            </entry>
-            <entry>
-                <key>value.serializer</key>
-                <value>org.apache.kafka.common.serialization.StringSerializer</value>
-            </entry>
-            <entry>
-                <key>acks</key>
-                <value>1</value>
-            </entry>
-            <entry>
-                <key>linger.ms</key>
-                <value>25</value>
-            </entry>
-            <entry>
-                <key>retries</key>
-                <value>3</value>
-            </entry>
-        </kafkaProducerConfig>
+        <topic>application-logs</topic>
+        <keyingStrategy class="com.github.danielwegener.logback.kafka.keying.NoKeyKeyingStrategy"/>
+        <deliveryStrategy class="com.github.danielwegener.logback.kafka.delivery.AsynchronousDeliveryStrategy"/>
+        <producerConfig>bootstrap.servers=${BOOTSTRAP_SERVERS}</producerConfig>
+        <producerConfig>acks=all</producerConfig>
+        <producerConfig>linger.ms=25</producerConfig>
+        <producerConfig>retries=3</producerConfig>
     </appender>
 
     <appender name="ASYNC_CONSOLE" class="ch.qos.logback.classic.AsyncAppender">
         <queueSize>512</queueSize>
         <discardingThreshold>0</discardingThreshold>
         <appender-ref ref="CONSOLE_JSON"/>
-    </appender>
-
-    <appender name="ASYNC_KAFKA" class="ch.qos.logback.classic.AsyncAppender">
-        <queueSize>2048</queueSize>
-        <includeCallerData>false</includeCallerData>
-        <appender-ref ref="KAFKA"/>
     </appender>
 
     <springProfile name="prod">
@@ -73,7 +44,7 @@
 
         <root level="INFO">
             <appender-ref ref="ASYNC_CONSOLE"/>
-            <appender-ref ref="ASYNC_KAFKA"/>
+            <appender-ref ref="KAFKA"/>
             <appender-ref ref="ASYNC_FILE"/>
         </root>
     </springProfile>
@@ -81,7 +52,7 @@
     <springProfile name="!prod">
         <root level="INFO">
             <appender-ref ref="ASYNC_CONSOLE"/>
-            <appender-ref ref="ASYNC_KAFKA"/>
+            <appender-ref ref="KAFKA"/>
         </root>
     </springProfile>
 </configuration>

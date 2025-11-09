@@ -3,6 +3,7 @@ package org.danuja25.cinesurfer.service;
 import org.danuja25.cinesurfer.exception.CineSurferExceptions.RateLimitExceededException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.retry.RetryCallback;
 import org.springframework.retry.support.RetryTemplate;
 import org.springframework.stereotype.Service;
@@ -11,13 +12,14 @@ import java.util.function.Supplier;
 
 @Service
 public class RateLimitRetryService {
-
     private static final Logger LOGGER = LoggerFactory.getLogger(RateLimitRetryService.class);
 
     private final RetryTemplate imdbRetryTemplate;
     private final RetryTemplate ytsRetryTemplate;
 
-    public RateLimitRetryService(RetryTemplate imdbRetryTemplate, RetryTemplate ytsRetryTemplate) {
+    public RateLimitRetryService(
+            @Qualifier("imdbRetryTemplate") RetryTemplate imdbRetryTemplate,
+            @Qualifier("ytsRetryTemplate") RetryTemplate ytsRetryTemplate) {
         this.imdbRetryTemplate = imdbRetryTemplate;
         this.ytsRetryTemplate = ytsRetryTemplate;
     }

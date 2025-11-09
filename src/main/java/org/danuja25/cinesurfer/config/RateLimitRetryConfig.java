@@ -1,9 +1,11 @@
 package org.danuja25.cinesurfer.config;
 
 import org.danuja25.cinesurfer.exception.CineSurferExceptions.RateLimitExceededException;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.retry.annotation.EnableRetry;
 import org.springframework.retry.backoff.ExponentialBackOffPolicy;
 import org.springframework.retry.policy.SimpleRetryPolicy;
@@ -27,6 +29,8 @@ public class RateLimitRetryConfig {
      * RetryTemplate for IMDb operations with exponential backoff
      */
     @Bean
+    @Primary
+    @Qualifier("imdbRetryTemplate")
     public RetryTemplate imdbRetryTemplate() {
         RetryTemplate retryTemplate = new RetryTemplate();
 
@@ -52,6 +56,7 @@ public class RateLimitRetryConfig {
      * RetryTemplate for YTS operations with exponential backoff
      */
     @Bean
+    @Qualifier("ytsRetryTemplate")
     public RetryTemplate ytsRetryTemplate() {
         RetryTemplate retryTemplate = new RetryTemplate();
 

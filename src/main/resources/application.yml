@@ -51,6 +51,18 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8090/realms/cinesurfer}
   ai:
+    openai:
+      # Groq uses OpenAI-compatible API
+      base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+      api-key: ${GROQ_API_KEY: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}
+      chat:
+        options:
+          model: ${GROQ_MODEL:llama-3.1-70b-versatile}
+          temperature: 0.1
+          max-tokens: 500
+      embedding:
+        enabled: false
+    # Original Ollama config (if still needed)
     ollama:
       base-url: http://localhost:11434
       chat:
@@ -98,10 +110,10 @@ cinesurfer:
     batch-size: 100
   rate-limiting:
     imdb:
-      requests-per-minute: 10  # Max requests per minute
-      burst-capacity: 5        # Allow short bursts
-      use-wait: true           # Wait for token instead of failing immediately
-      wait-duration-seconds: 30 # Max time to wait for a token
+      requests-per-minute: 10
+      burst-capacity: 5
+      use-wait: true
+      wait-duration-seconds: 30
     yts:
       requests-per-minute: 20
       burst-capacity: 10
@@ -111,10 +123,14 @@ cinesurfer:
     retry-attempts: 3
     retry-delay: 5000
   groq:
-    api-key: ${GROQ_API_KEY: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}
+    enabled: ${GROQ_ENABLED:true}
+    api-key: ${GROQ_API_KEY:}
+    base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+    model: ${GROQ_MODEL:llama-3.1-70b-versatile}
+    temperature: 0.1
+    max-tokens: 500
     requests-per-minute: 20
     batch-size: 50
-    enabled: ${GROQ_ENABLED:true}
 
 app:
   cors:
@@ -129,9 +145,10 @@ logging:
     org.danuja25.cinesurfer: ${LOG_LEVEL:INFO}
     org.springframework.web: ${WEB_LOG_LEVEL:WARN}
     org.hibernate.SQL: ${SQL_LOG_LEVEL:ERROR}
-    org.hibernate.SQL_SLOW: INFO  # Keep this at INFO to see slow queries
+    org.hibernate.SQL_SLOW: INFO
     org.hibernate.type.descriptor.sql.BasicBinder: ${SQL_BIND_LOG_LEVEL:WARN}
     org.springframework.security: ${SECURITY_LOG_LEVEL:WARN}
+    org.springframework.ai: ${AI_LOG_LEVEL:DEBUG}
   pattern:
     console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"
 
