@@ -24,8 +24,12 @@ import org.springframework.stereotype.Service;
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class FlixService {
+    private static final Logger LOGGER = LoggerFactory.getLogger(FlixService.class);
     private final ImdbCrawler imdbCrawler;
     private final FlixHandler flixHandler;
     private final CastHandler castHandler;
@@ -66,10 +70,10 @@ public class FlixService {
 
     public Optional<FlixImdbSearch> getNextFlixForImdb() {
         return flixHandler.getFlixesWithoutImdbid()
-                          .stream()
-                          .filter(flix -> nonNull(flix.getName()) && !flix.getName().isBlank() && flix.getYear() > 0)
-                          .findFirst()
-                          .map(flix -> new FlixImdbSearch(flix, imdbCrawler.searchImdb(flix)));
+                .stream()
+                .filter(flix -> nonNull(flix.getName()) && !flix.getName().isBlank() && flix.getYear() > 0)
+                .findFirst()
+                .map(flix -> new FlixImdbSearch(flix, imdbCrawler.searchImdb(flix)));
     }
 
     public void assignImdbId(long flixId, String imdbId) {
@@ -91,14 +95,14 @@ public class FlixService {
         List<Flix> flixes = flixHandler.getFlixesWithoutImdbid();
         List<String> unsuccessful = new ArrayList<>();
         flixes.stream()
-              .filter(flix -> nonNull(flix.getName()) && !flix.getName().isBlank() && flix.getYear() > 0)
-              .forEach(flix -> imdbCrawler.findImdbId(flix)
-                                              .ifPresentOrElse(flix::setImdbId,
-                                                      () -> unsuccessful.add(flix.getName() + " " + flix.getYear())));
+                .filter(flix -> nonNull(flix.getName()) && !flix.getName().isBlank() && flix.getYear() > 0)
+                .forEach(flix -> imdbCrawler.findImdbId(flix)
+                        .ifPresentOrElse(flix::setImdbId,
+                                () -> unsuccessful.add(flix.getName() + " " + flix.getYear())));
         flixHandler.saveAll(flixes);
-        System.out.println("Total: " + flixes.size());
-        System.out.println("Unsuccessful: " + unsuccessful.size());
-        unsuccessful.forEach(System.out::println);
+        LOGGER.info("Total: {}", flixes.size());
+        LOGGER.info("Unsuccessful: {}", unsuccessful.size());
+        unsuccessful.forEach(LOGGER::info);
     }
 
     /**
@@ -108,21 +112,25 @@ public class FlixService {
     public void populateCastAndTags() {
         List<Flix> flixes = flixHandler.streamAllFlixes().collect(Collectors.toList());
         flixes.stream()
-              .filter(flix -> nonNull(flix.getImdbId()) && !flix.getImdbId().isBlank())
+                .filter(flix -> nonNull(flix.getImdbId()) && !flix.getImdbId().isBlank())
                 .filter(flix -> flix.getCast().isEmpty() || flix.getTags().isEmpty())
-              .forEach(imdbCrawler::fillCastAndTags);
+                .forEach(imdbCrawler::fillCastAndTags);
         flixHandler.saveAll(flixes);
     }
 
     public void getSeries(List<Flix> movies) {
         Pattern pattern = Pattern.compile("\\d{4}");
         movies.stream().filter(item -> isNull(item.getImdbId()) && !(item.getName().contains("YTS"))).forEach(item -> {
-            if(item.getPath().indexOf("Season") > 0) {
-                String filteredName = item.getPath().substring((item.getPath().indexOf("\\") + 1), item.getPath().indexOf("Season")).replace(".", " ").trim();
+            if (item.getPath().indexOf("Season") > 0) {
+                String filteredName = item.getPath()
+                        .substring((item.getPath().indexOf("\\") + 1), item.getPath().indexOf("Season"))
+                        .replace(".", " ").trim();
                 item.setName(filteredName);
             }
-            if(item.getPath().indexOf("S0") > 0) {
-                String filteredName = item.getPath().substring((item.getPath().indexOf("\\") + 1), item.getPath().indexOf("S0")).replace(".", " ").trim();
+            if (item.getPath().indexOf("S0") > 0) {
+                String filteredName = item.getPath()
+                        .substring((item.getPath().indexOf("\\") + 1), item.getPath().indexOf("S0")).replace(".", " ")
+                        .trim();
                 item.setName(filteredName);
             }
             Matcher matcher = pattern.matcher(item.getName());

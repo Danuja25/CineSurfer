@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static org.apache.commons.lang3.StringUtils.isBlank;
+
 @Service
 public class TagHandler {
     @Autowired
@@ -48,5 +50,26 @@ public class TagHandler {
             tag.setFavourite(favourite);
             tagRepository.save(tag);
         });
+    }
+
+    /**
+     * Get existing tag or create new one
+     */
+    Tag getOrCreateTag(Tag tag) {
+        if (tag == null || isBlank(tag.getName())) {
+            return null;
+        }
+
+        Tag existing = tagRepository.findById(tag.getName()).orElse(null);
+
+        if (existing != null) {
+            return existing;
+        }
+
+        try {
+            return tagRepository.saveAndFlush(tag);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            return tagRepository.findById(tag.getName()).orElse(null);
+        }
     }
 }

@@ -3,18 +3,17 @@ package org.danuja25.cinesurfer.service;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.Refill;
-import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Slf4j
 @Service
 public class RateLimitingService {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(RateLimitingService.class);
 
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
     private final long imdbRequestsPerMinute;
@@ -38,15 +37,15 @@ public class RateLimitingService {
             Bandwidth limit = Bandwidth.classic(
                     Math.max(1, imdbBurstCapacity),
                     Refill.greedy(Math.max(1, imdbRequestsPerMinute), Duration.ofMinutes(1)));
-            LOGGER.debug("Created IMDb rate limiter: {} requests/min, burst: {}",
-                        imdbRequestsPerMinute, imdbBurstCapacity);
+            log.debug("Created IMDb rate limiter: {} requests/min, burst: {}",
+                    imdbRequestsPerMinute, imdbBurstCapacity);
             return Bucket.builder().addLimit(limit).build();
         } else if ("yts.mx".equalsIgnoreCase(host)) {
             Bandwidth limit = Bandwidth.classic(
                     Math.max(1, ytsBurstCapacity),
                     Refill.greedy(Math.max(1, ytsRequestsPerMinute), Duration.ofMinutes(1)));
-            LOGGER.debug("Created YTS rate limiter: {} requests/min, burst: {}",
-                        ytsRequestsPerMinute, ytsBurstCapacity);
+            log.debug("Created YTS rate limiter: {} requests/min, burst: {}",
+                    ytsRequestsPerMinute, ytsBurstCapacity);
             return Bucket.builder().addLimit(limit).build();
         }
         // Default rate limit for other hosts
@@ -63,7 +62,7 @@ public class RateLimitingService {
         boolean consumed = bucket.tryConsume(1);
 
         if (!consumed) {
-            LOGGER.warn("Rate limit exceeded for host: {}", host);
+            log.warn("Rate limit exceeded for host: {}", host);
             recordRateLimitHit(host);
         } else {
             recordRequest(host);
@@ -77,14 +76,14 @@ public class RateLimitingService {
      */
     private void recordRateLimitHit(String host) {
         // Metrics will be recorded by aspect or explicit metrics service
-        LOGGER.debug("Rate limit hit recorded for: {}", host);
+        log.debug("Rate limit hit recorded for: {}", host);
     }
 
     /**
      * Record successful request
      */
     private void recordRequest(String host) {
-        LOGGER.trace("Request recorded for: {}", host);
+        log.trace("Request recorded for: {}", host);
     }
 
     /**
@@ -98,16 +97,16 @@ public class RateLimitingService {
             boolean consumed = bucket.asBlocking().tryConsume(1, maxWait);
 
             if (!consumed) {
-                LOGGER.warn("Rate limit exceeded for host: {} (waited {})", host, maxWait);
+                log.warn("Rate limit exceeded for host: {} (waited {})", host, maxWait);
             }
 
             return consumed;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            LOGGER.error("Interrupted while waiting for rate limit token for host: {}", host);
+            log.error("Interrupted while waiting for rate limit token for host: {}", host);
             return false;
+        }
     }
-}
 
     /**
      * Get the number of tokens available in the bucket for the given host.
@@ -125,6 +124,6 @@ public class RateLimitingService {
      */
     public void resetBucket(String host) {
         buckets.remove(host);
-        LOGGER.info("Reset rate limiter for host: {}", host);
+        log.info("Reset rate limiter for host: {}", host);
     }
 }

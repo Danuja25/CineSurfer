@@ -118,6 +118,78 @@ public class CastHandler {
     }
 
     /**
+     * Get existing cast member or create new one with proper duplicate handling
+     * This method is synchronized at the database level using findByImdbId
+     */
+    @Transactional
+    CastMemberEntity getOrCreateCastMember(CastMember castMember) {
+        if (castMember == null || isBlank(castMember.imdbId())) {
+            LOGGER.warn("Skipping invalid cast member");
+            return null;
+        }
+
+        CastMemberEntity castEntity = castMemberRepository.findByImdbIdWithLock(castMember.imdbId()).orElse(null);
+
+        if (castEntity != null) {
+            boolean needsUpdate = false;
+
+            if (!castEntity.getName().equals(castMember.name())) {
+                castEntity.setName(castMember.name());
+                needsUpdate = true;
+            }
+
+            if (castMember.photo() != null && castMember.photo().image() != null) {
+                if (castEntity.getPhoto() == null) {
+                    CastPhotoEntity photoEntity = new CastPhotoEntity(
+                            castMember.photo().image(),
+                            castEntity
+                    );
+                    castEntity.setPhoto(photoEntity);
+                    needsUpdate = true;
+                }
+            }
+
+            if (needsUpdate) {
+                try {
+                    castEntity = castMemberRepository.save(castEntity);
+                    LOGGER.debug("Updated cast member '{}'", castMember.name());
+                } catch (Exception e) {
+                    LOGGER.warn("Failed to update cast member '{}': {}",
+                            castMember.name(), e.getMessage());
+                }
+            }
+            return castEntity;
+        }
+
+        // Create new cast member
+        try {
+            castEntity = new CastMemberEntity(castMember.name(), castMember.imdbId());
+            castEntity.setFavourite(castMember.favourite());
+
+            if (castMember.photo() != null && castMember.photo().image() != null) {
+                CastPhotoEntity photoEntity = new CastPhotoEntity(
+                        castMember.photo().image(),
+                        castEntity
+                );
+                castEntity.setPhoto(photoEntity);
+            }
+
+            castEntity = castMemberRepository.saveAndFlush(castEntity);
+            LOGGER.debug("Created new cast member '{}' ({})",
+                    castMember.name(), castMember.imdbId());
+            return castEntity;
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            LOGGER.debug("Duplicate cast member detected, fetching existing: {}", castMember.imdbId());
+            castEntity = castMemberRepository.findByImdbId(castMember.imdbId());
+            if (castEntity == null) {
+                LOGGER.error("Cast member '{}' vanished after duplicate detection", castMember.imdbId());
+                return null;
+            }
+            return castEntity;
+        }
+    }
+
+    /**
      * Save a cast member DTO, properly handling photo persistence
      */
     @Transactional

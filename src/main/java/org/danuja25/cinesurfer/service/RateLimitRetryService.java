@@ -1,8 +1,7 @@
 package org.danuja25.cinesurfer.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.danuja25.cinesurfer.exception.CineSurferExceptions.RateLimitExceededException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.retry.RetryCallback;
 import org.springframework.retry.support.RetryTemplate;
@@ -10,9 +9,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.function.Supplier;
 
+@Slf4j
 @Service
 public class RateLimitRetryService {
-    private static final Logger LOGGER = LoggerFactory.getLogger(RateLimitRetryService.class);
 
     private final RetryTemplate imdbRetryTemplate;
     private final RetryTemplate ytsRetryTemplate;
@@ -30,17 +29,17 @@ public class RateLimitRetryService {
     public <T> T executeWithImdbRetry(Supplier<T> operation, String operationName) {
         return imdbRetryTemplate.execute(context -> {
             if (context.getRetryCount() > 0) {
-                LOGGER.info("Retrying {} operation (attempt {})",
+                log.info("Retrying {} operation (attempt {})",
                         operationName, context.getRetryCount() + 1);
             }
             try {
                 return operation.get();
             } catch (RateLimitExceededException e) {
-                LOGGER.warn("{} - Rate limit exceeded, will retry", operationName);
+                log.warn("{} - Rate limit exceeded, will retry", operationName);
                 throw e;
             }
         }, context -> {
-            LOGGER.error("{} - All retry attempts exhausted", operationName);
+            log.error("{} - All retry attempts exhausted", operationName);
             return null;
         });
     }
@@ -51,18 +50,18 @@ public class RateLimitRetryService {
     public void executeWithImdbRetryVoid(Runnable operation, String operationName) {
         imdbRetryTemplate.execute((RetryCallback<Void, RuntimeException>) context -> {
             if (context.getRetryCount() > 0) {
-                LOGGER.info("Retrying {} operation (attempt {})",
+                log.info("Retrying {} operation (attempt {})",
                         operationName, context.getRetryCount() + 1);
             }
             try {
                 operation.run();
                 return null;
             } catch (RateLimitExceededException e) {
-                LOGGER.warn("{} - Rate limit exceeded, will retry", operationName);
+                log.warn("{} - Rate limit exceeded, will retry", operationName);
                 throw e;
             }
         }, context -> {
-            LOGGER.error("{} - All retry attempts exhausted", operationName);
+            log.error("{} - All retry attempts exhausted", operationName);
             return null;
         });
     }
@@ -73,17 +72,17 @@ public class RateLimitRetryService {
     public <T> T executeWithYtsRetry(Supplier<T> operation, String operationName) {
         return ytsRetryTemplate.execute((RetryCallback<T, RuntimeException>) context -> {
             if (context.getRetryCount() > 0) {
-                LOGGER.info("Retrying {} operation (attempt {})",
+                log.info("Retrying {} operation (attempt {})",
                         operationName, context.getRetryCount() + 1);
             }
             try {
                 return operation.get();
             } catch (RateLimitExceededException e) {
-                LOGGER.warn("{} - Rate limit exceeded, will retry", operationName);
+                log.warn("{} - Rate limit exceeded, will retry", operationName);
                 throw e;
             }
         }, context -> {
-            LOGGER.error("{} - All retry attempts exhausted", operationName);
+            log.error("{} - All retry attempts exhausted", operationName);
             return null;
         });
     }
@@ -94,18 +93,18 @@ public class RateLimitRetryService {
     public void executeWithYtsRetryVoid(Runnable operation, String operationName) {
         ytsRetryTemplate.execute((RetryCallback<Void, RuntimeException>) context -> {
             if (context.getRetryCount() > 0) {
-                LOGGER.info("Retrying {} operation (attempt {})",
+                log.info("Retrying {} operation (attempt {})",
                         operationName, context.getRetryCount() + 1);
             }
             try {
                 operation.run();
                 return null;
             } catch (RateLimitExceededException e) {
-                LOGGER.warn("{} - Rate limit exceeded, will retry", operationName);
+                log.warn("{} - Rate limit exceeded, will retry", operationName);
                 throw e;
             }
         }, context -> {
-            LOGGER.error("{} - All retry attempts exhausted", operationName);
+            log.error("{} - All retry attempts exhausted", operationName);
             return null;
         });
     }

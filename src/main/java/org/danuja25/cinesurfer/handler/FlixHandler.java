@@ -21,6 +21,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
@@ -40,6 +42,10 @@ public class FlixHandler {
     private CastMemberRepository castMemberRepository;
     @Autowired
     private TagRepository tagRepository;
+    @Autowired
+    private CastHandler castHandler;
+    @Autowired
+    private TagHandler tagHandler;
     private FlixMapper flixMapper;
 
     public FlixHandler(FlixRepository flixRepository) {
@@ -168,7 +174,11 @@ public class FlixHandler {
     /**
      * Save a single flix with proper cast member duplicate handling
      */
-    @Transactional
+    @Transactional(
+            propagation = Propagation.REQUIRED,
+            isolation = Isolation.READ_COMMITTED,
+            rollbackFor = Exception.class
+    )
     protected void saveSingleFlix(Flix flix) {
         FlixEntity flixEntity;
 
@@ -190,13 +200,14 @@ public class FlixHandler {
 
             for (CastMember castMember : flix.getCast()) {
                 try {
-                    CastMemberEntity castEntity = getOrCreateCastMember(castMember);
+                    CastMemberEntity castEntity = castHandler.getOrCreateCastMember(castMember);
                     if (castEntity != null) {
                         persistedCast.add(castEntity);
                     }
                 } catch (Exception e) {
                     LOGGER.warn("Failed to persist cast member '{}' for flix '{}': {}",
                             castMember.name(), flix.getName(), e.getMessage());
+                    throw e;
                 }
             }
 
@@ -208,13 +219,14 @@ public class FlixHandler {
             Set<Tag> persistedTags = new HashSet<>();
             for (Tag tag : flix.getTags()) {
                 try {
-                    Tag persistedTag = getOrCreateTag(tag);
+                    Tag persistedTag = tagHandler.getOrCreateTag(tag);
                     if (persistedTag != null) {
                         persistedTags.add(persistedTag);
                     }
                 } catch (Exception e) {
                     LOGGER.warn("Failed to persist tag '{}' for flix '{}': {}",
                             tag.getName(), flix.getName(), e.getMessage());
+                    throw e;
                 }
             }
             flixEntity.setTags(persistedTags);
@@ -225,97 +237,9 @@ public class FlixHandler {
         LOGGER.debug("Saved flix '{}'", flix.getName());
     }
 
-    /**
-     * Get existing cast member or create new one with proper duplicate handling
-     * This method is synchronized at the database level using findByImdbId
-     */
-    private CastMemberEntity getOrCreateCastMember(CastMember castMember) {
-        if (castMember == null || isBlank(castMember.imdbId())) {
-            LOGGER.warn("Skipping invalid cast member");
-            return null;
-        }
 
-        CastMemberEntity castEntity = castMemberRepository.findByImdbId(castMember.imdbId());
 
-        if (castEntity != null) {
-            boolean needsUpdate = false;
 
-            if (!castEntity.getName().equals(castMember.name())) {
-                castEntity.setName(castMember.name());
-                needsUpdate = true;
-            }
-
-            if (castMember.photo() != null && castMember.photo().image() != null) {
-                if (castEntity.getPhoto() == null) {
-                    CastPhotoEntity photoEntity = new CastPhotoEntity(
-                            castMember.photo().image(),
-                            castEntity
-                    );
-                    castEntity.setPhoto(photoEntity);
-                    needsUpdate = true;
-                }
-            }
-
-            if (needsUpdate) {
-                try {
-                    castEntity = castMemberRepository.save(castEntity);
-                    LOGGER.debug("Updated cast member '{}'", castMember.name());
-                } catch (Exception e) {
-                    LOGGER.warn("Failed to update cast member '{}': {}",
-                            castMember.name(), e.getMessage());
-                }
-            }
-            return castEntity;
-        }
-
-        // Create new cast member
-        try {
-            castEntity = new CastMemberEntity(castMember.name(), castMember.imdbId());
-            castEntity.setFavourite(castMember.favourite());
-
-            if (castMember.photo() != null && castMember.photo().image() != null) {
-                CastPhotoEntity photoEntity = new CastPhotoEntity(
-                        castMember.photo().image(),
-                        castEntity
-                );
-                castEntity.setPhoto(photoEntity);
-            }
-
-            castEntity = castMemberRepository.saveAndFlush(castEntity);
-            LOGGER.debug("Created new cast member '{}' ({})",
-                    castMember.name(), castMember.imdbId());
-            return castEntity;
-        } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            LOGGER.debug("Duplicate cast member detected, fetching existing: {}", castMember.imdbId());
-            castEntity = castMemberRepository.findByImdbId(castMember.imdbId());
-            if (castEntity == null) {
-                LOGGER.error("Cast member '{}' vanished after duplicate detection", castMember.imdbId());
-                return null;
-            }
-            return castEntity;
-        }
-    }
-
-    /**
-     * Get existing tag or create new one
-     */
-    private Tag getOrCreateTag(Tag tag) {
-        if (tag == null || isBlank(tag.getName())) {
-            return null;
-        }
-
-        Tag existing = tagRepository.findById(tag.getName()).orElse(null);
-
-        if (existing != null) {
-            return existing;
-        }
-
-        try {
-            return tagRepository.saveAndFlush(tag);
-        } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            return tagRepository.findById(tag.getName()).orElse(null);
-        }
-    }
 
     private void updateFlixEntity(FlixEntity entity, Flix dto) {
         if (dto.getName() != null) entity.setName(dto.getName());

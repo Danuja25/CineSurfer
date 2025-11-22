@@ -3,7 +3,6 @@ package org.danuja25.cinesurfer.controller;
 import com.fasterxml.jackson.core.JsonEncoding;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -11,6 +10,8 @@ import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixDto;
 import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
+import org.danuja25.cinesurfer.datatransfer.validation.OnCreate;
+import org.danuja25.cinesurfer.datatransfer.validation.OnUpdate;
 import org.danuja25.cinesurfer.service.FlixService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -81,7 +82,7 @@ public class FlixController {
 
     @PostMapping
     @PreAuthorize("hasRole('EDITOR')")
-    public ResponseEntity<Flix> createFlix(@Valid @RequestBody FlixDto flixDto) {
+    public ResponseEntity<Flix> createFlix(@Validated(OnCreate.class) @RequestBody FlixDto flixDto) {
         Flix flix = flixService.createFlix(flixDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(flix);
     }
@@ -89,7 +90,7 @@ public class FlixController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('EDITOR')")
     public ResponseEntity<Flix> updateFlix(@PathVariable("id") @Positive long id,
-                                           @Valid @RequestBody FlixDto flixDto) {
+            @Validated(OnUpdate.class) @RequestBody FlixDto flixDto) {
         Flix flix = flixService.updateFlix(id, flixDto);
         return ResponseEntity.ok(flix);
     }

@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.danuja25.cinesurfer.datatransfer.validation.OnCreate;
+
 import java.math.BigDecimal;
 
 public class FlixDto {
@@ -19,8 +21,7 @@ public class FlixDto {
     @Max(value = 2100, message = "Year must be before 2100")
     private Integer year;
 
-    @Pattern(regexp = "^(MOVIE|TV_SERIES|DOCUMENTARY)$",
-            message = "Type must be MOVIE, TV_SERIES, or DOCUMENTARY")
+    @Pattern(regexp = "^(MOVIE|TV_SERIES|DOCUMENTARY)$", message = "Type must be MOVIE, TV_SERIES, or DOCUMENTARY", groups = OnCreate.class)
     private String type;
 
     @DecimalMin(value = "0.0", message = "Size cannot be negative")

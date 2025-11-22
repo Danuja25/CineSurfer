@@ -71,14 +71,6 @@ services:
         target: /mnt/drive-m
         read_only: true
       - type: bind
-        source: N:/Movies
-        target: /mnt/drive-n-movies
-        read_only: true
-      - type: bind
-        source: N:/TV Series
-        target: /mnt/drive-n-series
-        read_only: true
-      - type: bind
         source: O:/
         target: /mnt/drive-o
         read_only: true
@@ -93,6 +85,14 @@ services:
       - type: bind
         source: S:/
         target: /mnt/drive-s
+        read_only: true
+      - type: bind
+        source: S:/Movies
+        target: /mnt/drive-s-movies
+        read_only: true
+      - type: bind
+        source: S:/TV Series
+        target: /mnt/drive-s-series
         read_only: true
     restart: unless-stopped
     networks:

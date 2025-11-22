@@ -8,12 +8,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 @SpringBootApplication(exclude = {
         OpenAiAutoConfiguration.class
 })
 @EnableAsync
+@ConfigurationPropertiesScan
 public class CineSurferApplication implements CommandLineRunner {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CineSurferApplication.class);
 
@@ -33,7 +35,7 @@ public class CineSurferApplication implements CommandLineRunner {
 			LOGGER.info("CineSurfer Application Started Successfully!");
 			LOGGER.info("Running initialization tasks...");
 			LOGGER.info("=================================================");
-//		mapperService.map();
+		mapperService.map();
 //		mapperService.downloadPosters();
 //		mapperService.downloadCastPhotos();
 //		mapperService.mapImdbIds();

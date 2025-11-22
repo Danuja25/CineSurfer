@@ -1,9 +1,8 @@
 package org.danuja25.cinesurfer.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.danuja25.cinesurfer.datatransfer.User;
 import org.danuja25.cinesurfer.handler.UserHandler;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -13,10 +12,9 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class UserService {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(UserService.class);
 
     private final UserHandler userHandler;
 
@@ -46,7 +44,7 @@ public class UserService {
                     .map(GrantedAuthority::getAuthority)
                     .collect(Collectors.toList());
 
-            LOGGER.info("Processing user login: username={}, keycloakId={}, roles={}",
+            log.info("Processing user login: username={}, keycloakId={}, roles={}",
                     username, keycloakId, roles);
 
             return userHandler.createOrUpdateUser(
@@ -55,11 +53,10 @@ public class UserService {
                     email,
                     firstName,
                     lastName,
-                    roles
-            );
+                    roles);
 
         } catch (Exception e) {
-            LOGGER.error("Error creating/updating user from JWT", e);
+            log.error("Error creating/updating user from JWT", e);
             throw new RuntimeException("Failed to process user authentication", e);
         }
     }

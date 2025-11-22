@@ -1,11 +1,12 @@
 package org.danuja25.cinesurfer.util;
 
+import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 
 import java.io.IOException;
-import java.util.stream.Collector;
 
+@Slf4j
 public final class ImdbUtils {
     private static final String BASE_URL = "https://www.imdb.com";
     private static final String IMAGE_URL_PREFIX = "https://m.media-amazon.com/images";
@@ -30,7 +31,7 @@ public final class ImdbUtils {
                 src = last;
             }
         }
-        System.out.println(src);
+        log.debug("Downloading image from: {}", src);
         return Jsoup.connect(src).ignoreContentType(true).execute().bodyAsBytes();
     }
 }

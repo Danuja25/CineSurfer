@@ -4,56 +4,45 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.api.OpenAiApi;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.reactive.function.client.WebClient;
 
 @Configuration
+@EnableConfigurationProperties(GroqProperties.class)
+@ConditionalOnProperty(prefix = "cinesurfer.groq", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class GroqAiConfig {
 
-    @Value("${cinesurfer.groq.api-key}")
-    private String groqApiKey;
+    private final GroqProperties groqProperties;
 
-    @Value("${cinesurfer.groq.base-url:https://api.groq.com/openai/v1}")
-    private String groqBaseUrl;
-
-    @Value("${cinesurfer.groq.model:llama-3.1-70b-versatile}")
-    private String groqModel;
-
-    @Value("${cinesurfer.groq.temperature:0.1}")
-    private Double temperature;
-
-    @Value("${cinesurfer.groq.max-tokens:500}")
-    private Integer maxTokens;
-
-    /**
-     * Creates OpenAI API instance configured for Groq
-     */
-    @Bean
-    public OpenAiApi groqApi() {
-        return new OpenAiApi(groqBaseUrl, groqApiKey, RestClient.builder(), WebClient.builder());
+    public GroqAiConfig(GroqProperties groqProperties) {
+        this.groqProperties = groqProperties;
     }
 
-    /**
-     * Creates chat model configured for Groq with metadata extraction settings
-     */
+    @Bean
+    public OpenAiApi groqApi() {
+        return new OpenAiApi(
+                groqProperties.getBaseUrl(),
+                groqProperties.getApiKey(),
+                RestClient.builder(),
+                WebClient.builder()
+        );
+    }
+
     @Bean
     public OpenAiChatModel groqChatModel(OpenAiApi groqApi) {
         OpenAiChatOptions options = OpenAiChatOptions.builder()
-                .model(groqModel)
-                .temperature(temperature)
-                .maxTokens(maxTokens)
-                .topP(1.0)
+                .model(groqProperties.getModel())
+                .temperature(groqProperties.getTemperature())
+                .maxTokens(groqProperties.getMaxTokens())
+                .topP(groqProperties.getTopP())
                 .build();
-
-        return new OpenAiChatModel(groqApi, options);
+        return OpenAiChatModel.builder().openAiApi(groqApi).defaultOptions(options).build();
     }
 
-    /**
-     * Creates ChatClient for fluent API interactions with Groq
-     */
     @Bean
     public ChatClient groqChatClient(OpenAiChatModel groqChatModel) {
         return ChatClient.builder(groqChatModel).build();

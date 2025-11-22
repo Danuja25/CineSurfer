@@ -25,7 +25,6 @@ public class DataProcessingService {
 
     private final FlixService flixService;
     private final YTSCrawler ytsCrawler;
-    private final ImdbFacade imdbFacade;
     private final DataEnrichmentService dataEnrichmentService;
     private final FlixHandler flixHandler;
     private final FlixMetrics flixMetrics;
@@ -38,7 +37,6 @@ public class DataProcessingService {
                                  FlixMetrics flixMetrics) {
         this.flixService = flixService;
         this.ytsCrawler = ytsCrawler;
-        this.imdbFacade = imdbFacade;
         this.dataEnrichmentService = dataEnrichmentService;
         this.flixHandler = flixHandler;
         this.flixMetrics = flixMetrics;

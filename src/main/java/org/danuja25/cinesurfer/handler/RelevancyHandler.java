@@ -20,7 +20,10 @@ import org.danuja25.cinesurfer.datatransfer.Relevancy;
 import org.danuja25.cinesurfer.mapper.FlixMapper;
 import org.danuja25.cinesurfer.mapper.RelevancyMapper;
 import org.danuja25.cinesurfer.relevancy.MovieRelevancyService;
+import org.danuja25.cinesurfer.service.RelevancyPersistenceService;
 import org.mapstruct.factory.Mappers;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Limit;
@@ -29,14 +32,18 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RelevancyHandler {
+    private static final Logger LOGGER = LoggerFactory.getLogger(RelevancyHandler.class);
 
     private final RelevancyRepository relevancyRepository;
     private final FlixRepository flixRepository;
     private final MovieRelevancyService relevancyService;
+    private final RelevancyPersistenceService persistenceService;
     private final ApplicationContext applicationContext;
     private final FlixMapper flixMapper;
     private final RelevancyMapper relevancyMapper;
@@ -50,11 +57,13 @@ public class RelevancyHandler {
     public RelevancyHandler(RelevancyRepository relevancyRepository,
                             FlixRepository flixRepository,
                             MovieRelevancyService relevancyService,
+                            RelevancyPersistenceService persistenceService,
                             ApplicationContext applicationContext,
                             MeterRegistry meterRegistry) {
         this.relevancyRepository = relevancyRepository;
         this.flixRepository = flixRepository;
         this.relevancyService = relevancyService;
+        this.persistenceService = persistenceService;
         this.applicationContext = applicationContext;
         this.flixMapper = Mappers.getMapper(FlixMapper.class);
         this.relevancyMapper = Mappers.getMapper(RelevancyMapper.class);
@@ -64,6 +73,10 @@ public class RelevancyHandler {
         this.relevancyBatchTimer = meterRegistry.timer("cinesurfer_relevancy_batch_duration");
     }
 
+    @Transactional(
+            readOnly = true,
+            isolation = Isolation.READ_COMMITTED
+    )
     public List<RecommendationDto> getRelevantFlixes(long flixId, int limit, double minScore) {
         var relevancies = relevancyRepository.findByFirst_IdOrderByScoreDesc(flixId, Limit.of(limit));
 
@@ -107,7 +120,7 @@ public class RelevancyHandler {
                 });
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NEVER)
     public void calculateRelevancies() {
         int batchSize = 100;
         int processed = 0;
@@ -121,7 +134,7 @@ public class RelevancyHandler {
                     .map(flixMapper::daoToDtoWithoutPosterAndCast)
                     .toList();
             if (!currentBatch.isEmpty()) {
-                futures.add(self().processBatch(currentBatch));
+                futures.add(processBatch(currentBatch));
                 processed += currentBatch.size();
             }
             try {
@@ -169,7 +182,7 @@ public class RelevancyHandler {
             }
         }
         if (!relevancies.isEmpty()) {
-            relevancyRepository.saveAll(relevancies);
+            persistenceService.saveBatch(relevancies);
         }
         relevancyBatchCounter.increment();
         if (!relevancies.isEmpty()) {
@@ -181,9 +194,5 @@ public class RelevancyHandler {
 
     private RelevancyEntity createRelevancyEntity(Flix flix, Flix comparison, double score) {
         return relevancyMapper.dtoToDao(new Relevancy(null, flix, comparison, score));
-    }
-
-    private RelevancyHandler self() {
-        return applicationContext.getBean(RelevancyHandler.class);
     }
 }

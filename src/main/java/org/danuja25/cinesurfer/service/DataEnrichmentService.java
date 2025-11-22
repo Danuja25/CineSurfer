@@ -48,10 +48,10 @@ public class DataEnrichmentService {
     private CompletableFuture<Void> enrichSingleFlix(Flix flix, ArrayList<String> unsuccessfulLinks) {
         return CompletableFuture.runAsync(() -> {
             try {
-                System.out.println("Retrieving data for " + flix.getName());
+                LOGGER.info("Retrieving data for {}", flix.getName());
                 imdbFacade.enrichFlixData(flix, unsuccessfulLinks);
             } catch (Exception e) {
-                System.out.println("Failed to enrich flix: " + flix.getName());
+                LOGGER.error("Failed to enrich flix: {}", flix.getName());
                 LOGGER.error("Failed to enrich flix: {}", flix.getName(), e);
             }
         }, executorService);
