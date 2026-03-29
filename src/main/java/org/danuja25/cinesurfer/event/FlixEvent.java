@@ -1,0 +1,26 @@
+package org.danuja25.cinesurfer.event;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.io.Serializable;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class FlixEvent implements Serializable {
+    private Long flixId;
+    private String name;
+    private int year;
+    private String imdbId;
+    private EventType eventType;
+
+    public enum EventType {
+        CREATED,
+        UPDATED,
+        IMDB_ID_ASSIGNED
+    }
+}

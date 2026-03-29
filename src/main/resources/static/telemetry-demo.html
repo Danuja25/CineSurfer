@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineSurfer Telemetry Demo</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --accent: #00d4ff;
+            --accent-glow: rgba(0, 212, 255, 0.3);
+            --text: #e0e0e0;
+            --success: #00ff88;
+            --error: #ff4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(90deg, var(--accent), #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        button.start {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #000;
+        }
+        button.stop {
+            background: linear-gradient(135deg, #ff4444, #cc0000);
+            color: #fff;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 15px var(--accent-glow); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #888;
+        }
+        .status-dot.connected { background: var(--success); box-shadow: 0 0 10px var(--success); }
+        .status-dot.disconnected { background: var(--error); }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        .stat-label { font-size: 0.8rem; opacity: 0.7; }
+        .log-container {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1rem;
+            height: 400px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-family: 'Consolas', monospace;
+            font-size: 0.85rem;
+        }
+        .log-entry .time { color: #888; }
+        .log-entry .event-type { font-weight: 600; }
+        .log-entry .event-type.STARTED { color: var(--success); }
+        .log-entry .event-type.PROGRESS { color: var(--accent); }
+        .log-entry .event-type.ITEM_FOUND { color: #f59e0b; }
+        .log-entry .event-type.COMPLETED { color: #a855f7; }
+        .log-entry .event-type.ERROR { color: var(--error); }
+    </style>
+</head>
+<body>
+    <h1>🎬 CineSurfer Telemetry</h1>
+    
+    <div class="status-bar">
+        <div id="status-dot" class="status-dot disconnected"></div>
+        <span id="status-text">Disconnected</span>
+    </div>
+
+    <div class="controls">
+        <button id="btn-start" class="start" onclick="startDemo()">▶ Start Demo</button>
+        <button id="btn-stop" class="stop" onclick="stopDemo()" disabled>⏹ Stop Demo</button>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div id="stat-total" class="stat-value">0</div>
+            <div class="stat-label">Items Processed</div>
+        </div>
+        <div class="stat-card">
+            <div id="stat-rate" class="stat-value">0/s</div>
+            <div class="stat-label">Events/sec</div>
+        </div>
+        <div class="stat-card">
+            <div id="stat-current" class="stat-value">--</div>
+            <div class="stat-label">Current Item</div>
+        </div>
+    </div>
+
+    <div class="log-container" id="log"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080';
+        const WS_URL = 'ws://localhost:8080/ws/telemetry';
+        let ws = null;
+        let eventCount = 0;
+        let startTime = null;
+
+        function connect() {
+            ws = new WebSocket(WS_URL);
+            ws.onopen = () => {
+                document.getElementById('status-dot').className = 'status-dot connected';
+                document.getElementById('status-text').textContent = 'Connected';
+            };
+            ws.onclose = () => {
+                document.getElementById('status-dot').className = 'status-dot disconnected';
+                document.getElementById('status-text').textContent = 'Disconnected';
+                setTimeout(connect, 2000);
+            };
+            ws.onerror = () => ws.close();
+            ws.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                handleEvent(data);
+            };
+        }
+
+        function handleEvent(data) {
+            eventCount++;
+            const elapsed = (Date.now() - startTime) / 1000;
+            
+            document.getElementById('stat-total').textContent = data.itemsProcessedTotal;
+            document.getElementById('stat-rate').textContent = (eventCount / elapsed).toFixed(1) + '/s';
+            if (data.currentItem) {
+                document.getElementById('stat-current').textContent = data.currentItem;
+            }
+
+            const log = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `
+                <span class="time">${new Date(data.timestamp).toLocaleTimeString()}</span>
+                <span class="event-type ${data.eventType}">${data.eventType}</span>
+                ${data.currentItem ? `- ${data.currentItem}` : ''}
+                <span style="opacity:0.5">(Total: ${data.itemsProcessedTotal})</span>
+            `;
+            log.prepend(entry);
+            
+            // Keep log size manageable
+            while (log.children.length > 100) log.removeChild(log.lastChild);
+        }
+
+        async function startDemo() {
+            startTime = Date.now();
+            eventCount = 0;
+            try {
+                await fetch(`${API_BASE}/api/telemetry/demo/start?batchSize=5&delayMs=50`, { method: 'POST' });
+                document.getElementById('btn-start').disabled = true;
+                document.getElementById('btn-stop').disabled = false;
+            } catch (e) {
+                alert('Failed to start demo. Is the server running?');
+            }
+        }
+
+        async function stopDemo() {
+            try {
+                await fetch(`${API_BASE}/api/telemetry/demo/stop`, { method: 'POST' });
+                document.getElementById('btn-start').disabled = false;
+                document.getElementById('btn-stop').disabled = true;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        connect();
+    </script>
+</body>
+</html>

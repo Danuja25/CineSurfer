@@ -1,0 +1,62 @@
+package org.danuja25.cinesurfer.service;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
+import org.danuja25.cinesurfer.dataaccess.model.watchlist.WatchListEntity;
+import org.danuja25.cinesurfer.dataaccess.model.watchlist.WatchListRepository;
+import org.danuja25.cinesurfer.datatransfer.WatchListItem;
+import org.danuja25.cinesurfer.mapper.WatchListMapper;
+import org.mapstruct.factory.Mappers;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+import static java.util.Objects.isNull;
+
+@Service
+public class WatchListService {
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
+    private WatchListRepository watchListRepository;
+
+    private final WatchListMapper watchListMapper;
+
+    public WatchListService() {
+        this.watchListMapper = Mappers.getMapper(WatchListMapper.class);
+    }
+
+    public WatchListItem addToWatchList(WatchListItem watchListItem) {
+        WatchListEntity watchListEntity = watchListMapper.dtoToDao(watchListItem);
+        watchListEntity.setWatchOrder(getNextWatchorder());
+        WatchListEntity saved = watchListRepository.save(watchListEntity);
+        return watchListMapper.daoToDto(saved);
+    }
+
+    public List<WatchListItem> getWatchList() {
+        return watchListRepository.findAllWithFlixAndCastNoPhotos()
+                .stream()
+                .map(watchListMapper::daoToDtoWithoutCast)
+                .toList();
+    }
+
+    public void removeFromWatchList(long id) {
+        watchListRepository.deleteById(id);
+    }
+
+    private long getNextWatchorder() {
+        CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Long> query = criteriaBuilder.createQuery(Long.class);
+        Root<WatchListEntity> root = query.from(WatchListEntity.class);
+
+        query.select(criteriaBuilder.max(root.get("watchOrder")));
+        Long currentmaxWatchOrder = entityManager.createQuery(query)
+                .getSingleResult();
+        return isNull(currentmaxWatchOrder) ? 1 : currentmaxWatchOrder + 1;
+    }
+}

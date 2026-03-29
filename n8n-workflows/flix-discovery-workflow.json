@@ -1,0 +1,377 @@
+{
+  "name": "CineSurfer Flix Discovery Workflow (Multi-Drive)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        380,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse comma-separated paths from variable\nconst paths = ($vars.MEDIA_SCAN_PATH || '').split(',');\nreturn paths.map(p => ({ json: { path: p.trim() } })).filter(i => i.json.path);"
+      },
+      "id": "parse-config",
+      "name": "Parse Configuration",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        580,
+        300
+      ],
+      "notes": "Splits MEDIA_SCAN_PATH into multiple items"
+    },
+    {
+      "parameters": {
+        "path": "={{ $json.path }}",
+        "options": {
+          "recursive": false
+        }
+      },
+      "id": "read-directory",
+      "name": "Scan Media Directories",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        780,
+        300
+      ],
+      "notes": "Scans each path item (Non-recursive, top-level only)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract metadata for ALL files and folders (no format filter)\nconst items = $input.all();\n\nconst flixes = [];\n\nfor (const item of items) {\n  const filePath = item.json.path || '';\n  const fileName = item.json.name || '';\n  const fileSize = item.json.size || 0;\n  \n  // Skip hidden files\n  if (fileName.startsWith('.')) continue;\n  \n  // Extract drive/root from path\n  let disk = null;\n  if (filePath.length >= 2 && filePath[1] === ':') {\n    disk = filePath.substring(0, 2).toUpperCase();\n  } else if (filePath.startsWith('/')) {\n    const parts = filePath.split('/');\n    disk = parts.length > 1 ? '/' + parts[1] : '/';\n  }\n  \n  // Convert size to GB\n  const sizeInGB = (fileSize / (1024 * 1024 * 1024)).toFixed(2);\n  \n  // Extract clean name\n  let cleanName = fileName;\n  if (!item.json.isDirectory && fileName.includes('.')) {\n    cleanName = fileName.substring(0, fileName.lastIndexOf('.'));\n  }\n  cleanName = cleanName\n    .replace(/[.\\-_]/g, ' ')\n    .replace(/\\s*(\\d{4})\\s*/g, ' ')\n    .replace(/\\s*(1080p|720p|480p|2160p|4k|hdr|bluray|webrip|webdl|hdtv)\\s*/gi, ' ')\n    .trim();\n  \n  flixes.push({\n    json: {\n      name: fileName,\n      cleanName: cleanName,\n      disk: disk,\n      path: filePath,\n      sizeGB: parseFloat(sizeInGB),\n      isDirectory: item.json.isDirectory || false,\n      scannedAt: new Date().toISOString()\n    }\n  });\n}\n\nreturn flixes;"
+      },
+      "id": "extract-flix-metadata",
+      "name": "Extract Flix Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        300
+      ],
+      "notes": "Extracts metadata for all files and folders"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8180/realms/cinesurfer/protocol/openid-connect/token",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "={{$vars.KEYCLOAK_CLIENT_ID}}"
+            },
+            {
+              "name": "client_secret",
+              "value": "={{$vars.KEYCLOAK_CLIENT_SECRET}}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "get-keycloak-token",
+      "name": "Get Keycloak Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        580,
+        500
+      ],
+      "notes": "Obtains an access token from Keycloak using client_credentials grant"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://cinesurfer.local/api/v1/flix",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$node['Get Keycloak Token'].json.access_token}}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "get-existing-flixes",
+      "name": "Get Existing Flixes from DB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        500
+      ],
+      "notes": "Fetches existing flixes using Keycloak bearer token"
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "merge-results",
+      "name": "Merge Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        400
+      ],
+      "notes": "Waits for both Scan and DB Fetch to complete"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compare disk flixes with repository flixes to identify new ones\nconst diskFlixes = $('Extract Flix Metadata').all();\nconst repoFlixes = $('Get Existing Flixes from DB').first().json.content || [];\n\n// Create a Set of normalized paths from repository for fast lookup\nconst normalizeP = (path) => {\n  if (!path) return '';\n  return path.toLowerCase()\n    .replace(/\\\\/g, '/')\n    .replace(/\\/+$/, '');\n};\n\nconst repoPathSet = new Set();\nfor (const flix of repoFlixes) {\n  if (flix.path) {\n    repoPathSet.add(normalizeP(flix.path));\n  }\n}\n\n// Find new flixes (on disk but not in repository)\nconst newFlixes = [];\nfor (const item of diskFlixes) {\n  const diskPath = normalizeP(item.json.path);\n  if (!repoPathSet.has(diskPath)) {\n    newFlixes.push({\n      json: {\n        ...item.json,\n        status: 'NEW',\n        detectedAt: new Date().toISOString()\n      }\n    });\n  }\n}\n\nreturn [\n  { json: { type: 'summary', newCount: newFlixes.length } },\n  ...newFlixes\n];"
+      },
+      "id": "identify-new-flixes",
+      "name": "Identify New Flixes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        400
+      ],
+      "notes": "Compares disk flixes with DB to find new ones"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "new-flixes",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "NEW",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      },
+      "id": "filter-new-flixes",
+      "name": "Filter New Flixes",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ],
+      "notes": "Filters only NEW flixes"
+    },
+    {
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "id": "batch-flixes",
+      "name": "Batch Flixes",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1780,
+        300
+      ],
+      "notes": "Batches of 10"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://cinesurfer.local/api/v1/flix",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$node['Get Keycloak Token'].json.access_token}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{ $json.name }}\",\n  \"disk\": \"{{ $json.disk }}\",\n  \"path\": \"{{ $json.path }}\",\n  \"size\": {{ $json.sizeGB }}\n}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "create-flix-in-db",
+      "name": "Create Flix in Database",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        300
+      ],
+      "notes": "Saves to DB using Keycloak bearer token"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Configuration",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Keycloak Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Configuration": {
+      "main": [
+        [
+          {
+            "node": "Scan Media Directories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Media Directories": {
+      "main": [
+        [
+          {
+            "node": "Extract Flix Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Flix Metadata": {
+      "main": [
+        [
+          {
+            "node": "Merge Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Keycloak Token": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Flixes from DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Flixes from DB": {
+      "main": [
+        [
+          {
+            "node": "Merge Results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Results": {
+      "main": [
+        [
+          {
+            "node": "Identify New Flixes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identify New Flixes": {
+      "main": [
+        [
+          {
+            "node": "Filter New Flixes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter New Flixes": {
+      "main": [
+        [
+          {
+            "node": "Batch Flixes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch Flixes": {
+      "main": [
+        [
+          {
+            "node": "Create Flix in Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "maxRunTime": 3600
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "CineSurfer",
+      "createdAt": "2026-02-01T00:00:00.000Z",
+      "updatedAt": "2026-02-01T00:00:00.000Z"
+    },
+    {
+      "name": "Media Management",
+      "createdAt": "2026-02-01T00:00:00.000Z",
+      "updatedAt": "2026-02-01T00:00:00.000Z"
+    }
+  ],
+  "pinData": {},
+  "versionId": "1.0.4"
+}

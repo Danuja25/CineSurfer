@@ -1,0 +1,615 @@
+databaseChangeLog:
+- changeSet:
+    id: 1764183772653-1
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: imdb_id
+            type: VARCHAR(255)
+        - column:
+            name: name
+            type: VARCHAR(255)
+        - column:
+            constraints:
+              unique: true
+            name: photo_id
+            type: BIGINT
+        - column:
+            constraints:
+              nullable: false
+            name: favourite
+            type: BIT(1)
+        tableName: cast_member
+- changeSet:
+    id: 1764183772653-2
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: id
+            type: BIGINT
+        - column:
+            constraints:
+              nullable: false
+            name: image
+            type: LONGBLOB
+        - column:
+            constraints:
+              nullable: false
+              unique: true
+            name: cast_member_imdb_id
+            type: VARCHAR(255)
+        tableName: cast_photo
+- changeSet:
+    id: 1764183772653-3
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: id
+            type: BIGINT
+        - column:
+            name: disk
+            type: TEXT
+        - column:
+            name: imdb_id
+            type: TEXT
+        - column:
+            constraints:
+              nullable: false
+            name: is_deleted
+            type: BIT(1)
+        - column:
+            name: name
+            type: TEXT
+        - column:
+            name: path
+            type: TEXT
+        - column:
+            name: size
+            type: DECIMAL(7, 2)
+        - column:
+            name: title
+            type: TEXT
+        - column:
+            name: type
+            type: ENUM('MOVIE', 'TV_SERIES')
+        - column:
+            name: release_year
+            type: INT
+        - column:
+            name: rating
+            type: INT
+        - column:
+            constraints:
+              nullable: false
+            name: year
+            type: INT
+        tableName: flix
+- changeSet:
+    id: 1764183772653-4
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            name: id
+            type: INT
+        - column:
+            name: disk
+            type: TEXT
+        - column:
+            name: imdb_id
+            type: TEXT
+        - column:
+            name: is_deleted
+            type: INT
+        - column:
+            name: name
+            type: TEXT
+        - column:
+            name: path
+            type: TEXT
+        - column:
+            name: size
+            type: DOUBLE
+        - column:
+            name: title
+            type: TEXT
+        - column:
+            name: type
+            type: TEXT
+        - column:
+            name: year
+            type: INT
+        - column:
+            name: rating
+            type: INT
+        tableName: flix rec
+- changeSet:
+    id: 1764183772653-5
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: flix_set_id
+            type: BIGINT
+        - column:
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: cast_imdb_id
+            type: VARCHAR(255)
+        tableName: flix_cast
+- changeSet:
+    id: 1764183772653-6
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: flix_set_id
+            type: BIGINT
+        - column:
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: tags_name
+            type: VARCHAR(255)
+        tableName: flix_tags
+- changeSet:
+    id: 1764183772653-7
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: id
+            type: BIGINT
+        - column:
+            constraints:
+              nullable: false
+            name: image
+            type: LONGBLOB
+        - column:
+            constraints:
+              nullable: false
+              unique: true
+            name: flix_id
+            type: BIGINT
+        tableName: poster
+- changeSet:
+    id: 1764183772653-8
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: id
+            type: BIGINT
+        - column:
+            constraints:
+              nullable: false
+            name: score
+            type: DOUBLE
+        - column:
+            name: first_id
+            type: BIGINT
+        - column:
+            name: second_id
+            type: BIGINT
+        tableName: relevancy
+- changeSet:
+    id: 1764183772653-9
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: id
+            type: BIGINT
+        - column:
+            constraints:
+              nullable: false
+              unique: true
+            name: name
+            type: ENUM('ROLE_ADMIN', 'ROLE_MODERATOR', 'ROLE_USER')
+        tableName: roles
+- changeSet:
+    id: 1764183772653-10
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: name
+            type: VARCHAR(255)
+        - column:
+            name: imdb_code
+            type: VARCHAR(255)
+        - column:
+            constraints:
+              nullable: false
+            name: favourite
+            type: BIT(1)
+        tableName: tag
+- changeSet:
+    id: 1764183772653-11
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: user_id
+            type: BIGINT
+        - column:
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: role_id
+            type: BIGINT
+        tableName: user_roles
+- changeSet:
+    id: 1764183772653-12
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: id
+            type: BIGINT
+        - column:
+            name: account_non_expired
+            type: BIT(1)
+        - column:
+            name: account_non_locked
+            type: BIT(1)
+        - column:
+            name: created_at
+            type: datetime
+        - column:
+            name: credentials_non_expired
+            type: BIT(1)
+        - column:
+            constraints:
+              nullable: false
+              unique: true
+            name: email
+            type: VARCHAR(255)
+        - column:
+            name: enabled
+            type: BIT(1)
+        - column:
+            name: failed_login_attempts
+            type: INT
+        - column:
+            name: last_login_attempt
+            type: datetime
+        - column:
+            constraints:
+              nullable: false
+            name: password
+            type: VARCHAR(255)
+        - column:
+            name: updated_at
+            type: datetime
+        - column:
+            constraints:
+              nullable: false
+              unique: true
+            name: username
+            type: VARCHAR(255)
+        - column:
+            name: first_name
+            type: VARCHAR(100)
+        - column:
+            name: last_name
+            type: VARCHAR(100)
+        - column:
+            constraints:
+              unique: true
+            name: keycloak_id
+            type: VARCHAR(100)
+        - column:
+            name: last_login
+            type: datetime
+        tableName: users
+- changeSet:
+    id: 1764183772653-13
+    author: DJ (generated)
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              nullable: false
+              primaryKey: true
+            name: id
+            type: BIGINT
+        - column:
+            constraints:
+              nullable: false
+            name: watch_order
+            type: BIGINT
+        - column:
+            constraints:
+              unique: true
+            name: flix_id
+            type: BIGINT
+        tableName: watch_list
+- changeSet:
+    id: 1764183772653-14
+    author: DJ (generated)
+    changes:
+    - createIndex:
+        columns:
+        - column:
+            name: cast_imdb_id
+        indexName: FK1tpmrl58pprokpafxv53lpaj0
+        tableName: flix_cast
+- changeSet:
+    id: 1764183772653-15
+    author: DJ (generated)
+    changes:
+    - createIndex:
+        columns:
+        - column:
+            name: tags_name
+        indexName: FK51ivld6w85s2ucrlu21xba3eh
+        tableName: flix_tags
+- changeSet:
+    id: 1764183772653-16
+    author: DJ (generated)
+    changes:
+    - createIndex:
+        columns:
+        - column:
+            name: first_id
+        indexName: FK6wgyc4ns6dso3y426uxbsiyrb
+        tableName: relevancy
+- changeSet:
+    id: 1764183772653-17
+    author: DJ (generated)
+    changes:
+    - createIndex:
+        columns:
+        - column:
+            name: second_id
+        indexName: FKahm0s4ygrnpe6mr4gbvix77xm
+        tableName: relevancy
+- changeSet:
+    id: 1764183772653-18
+    author: DJ (generated)
+    changes:
+    - createIndex:
+        columns:
+        - column:
+            name: role_id
+        indexName: FKh8ciramu9cc9q3qcqiv4ue8a6
+        tableName: user_roles
+- changeSet:
+    id: 1764183772653-19
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: cast_imdb_id
+        baseTableName: flix_cast
+        constraintName: FK1tpmrl58pprokpafxv53lpaj0
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: imdb_id
+        referencedTableName: cast_member
+        validate: true
+- changeSet:
+    id: 1764183772653-20
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: cast_member_imdb_id
+        baseTableName: cast_photo
+        constraintName: FK2onb1ltfbf30bvo9221ajmwuc
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: imdb_id
+        referencedTableName: cast_member
+        validate: true
+- changeSet:
+    id: 1764183772653-21
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: photo_id
+        baseTableName: cast_member
+        constraintName: FK463gd87ivcscopaiijqyfi99i
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: id
+        referencedTableName: cast_photo
+        validate: true
+- changeSet:
+    id: 1764183772653-22
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: tags_name
+        baseTableName: flix_tags
+        constraintName: FK51ivld6w85s2ucrlu21xba3eh
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: name
+        referencedTableName: tag
+        validate: true
+- changeSet:
+    id: 1764183772653-23
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: first_id
+        baseTableName: relevancy
+        constraintName: FK6wgyc4ns6dso3y426uxbsiyrb
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: id
+        referencedTableName: flix
+        validate: true
+- changeSet:
+    id: 1764183772653-24
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: flix_id
+        baseTableName: poster
+        constraintName: FK7g005cnodk4g1s2n05lcoysun
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: id
+        referencedTableName: flix
+        validate: true
+- changeSet:
+    id: 1764183772653-25
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: flix_set_id
+        baseTableName: flix_cast
+        constraintName: FK8ymag79o5m1gyssql3jbfcx0s
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: id
+        referencedTableName: flix
+        validate: true
+- changeSet:
+    id: 1764183772653-26
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: second_id
+        baseTableName: relevancy
+        constraintName: FKahm0s4ygrnpe6mr4gbvix77xm
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: id
+        referencedTableName: flix
+        validate: true
+- changeSet:
+    id: 1764183772653-27
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: flix_id
+        baseTableName: watch_list
+        constraintName: FKc7bvwmusfg3qkfp71jrsate1m
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: id
+        referencedTableName: flix
+        validate: true
+- changeSet:
+    id: 1764183772653-28
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: role_id
+        baseTableName: user_roles
+        constraintName: FKh8ciramu9cc9q3qcqiv4ue8a6
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: id
+        referencedTableName: roles
+        validate: true
+- changeSet:
+    id: 1764183772653-29
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: user_id
+        baseTableName: user_roles
+        constraintName: FKhfh9dx7w3ubf1co1vdev94g3f
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: id
+        referencedTableName: users
+        validate: true
+- changeSet:
+    id: 1764183772653-30
+    author: DJ (generated)
+    changes:
+    - addForeignKeyConstraint:
+        baseColumnNames: flix_set_id
+        baseTableName: flix_tags
+        constraintName: FKi9hjepvegag0bgd9jsbi5yon4
+        deferrable: false
+        initiallyDeferred: false
+        onDelete: RESTRICT
+        onUpdate: RESTRICT
+        referencedColumnNames: id
+        referencedTableName: flix
+        validate: true
+

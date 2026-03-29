@@ -1,0 +1,61 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-01
+      author: cinesurfer
+      comment: Add performance indexes for frequent queries
+      changes:
+        # Flix table indexes
+        - createIndex:
+            indexName: idx_flix_imdb_id
+            tableName: flix
+            columns:
+              - column:
+                  name: imdb_id
+
+        - createIndex:
+            indexName: idx_flix_name
+            tableName: flix
+            columns:
+              - column:
+                  name: name
+
+        - createIndex:
+            indexName: idx_flix_year
+            tableName: flix
+            columns:
+              - column:
+                  name: year
+
+        - createIndex:
+            indexName: idx_flix_name_year
+            tableName: flix
+            columns:
+              - column:
+                  name: name
+              - column:
+                  name: year
+
+        # Cast Member indexes
+        - createIndex:
+            indexName: idx_cast_member_name
+            tableName: cast_member
+            columns:
+              - column:
+                  name: name
+
+        # Tag indexes
+        - createIndex:
+            indexName: idx_tag_name
+            tableName: tag
+            columns:
+              - column:
+                  name: name
+
+        # Relevancy indexes
+        - createIndex:
+            indexName: idx_relevancy_score
+            tableName: relevancy
+            columns:
+              - column:
+                  name: score
+                  descending: true

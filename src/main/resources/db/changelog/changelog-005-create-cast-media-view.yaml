@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-cast-media-view
+      author: antigravity
+      runOnChange: true
+      changes:
+        - createView:
+            viewName: cast_media_view
+            replaceIfExists: true
+            selectQuery: >
+              SELECT 
+                c.imdb_id AS cast_imdb_id, 
+                c.name AS cast_name, 
+                f.id AS flix_id, 
+                f.imdb_id AS flix_imdb_id, 
+                f.title AS flix_title, 
+                f.type AS flix_type, 
+                f.release_year AS flix_release_year, 
+                f.rating AS flix_rating
+              FROM cast_member c
+              JOIN flix_cast fc ON c.imdb_id = fc.cast_imdb_id
+              JOIN flix f ON fc.flix_set_id = f.id
