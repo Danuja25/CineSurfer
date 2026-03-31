@@ -1,5 +1,0 @@
-DB Server:
-	user: danujajayawar
-	pw: A25
-
-aad_mysql_conn

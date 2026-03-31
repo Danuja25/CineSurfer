@@ -5,6 +5,9 @@
 		},
 		{
 			"path": "../../IdeaProjects/cinesurfer-commons"
+		},
+		{
+			"path": "../movies-synchronizer"
 		}
 	],
 	"settings": {

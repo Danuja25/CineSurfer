@@ -2,7 +2,6 @@ package org.danuja25.cinesurfer.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.danuja25.cinesurfer.config.KafkaConfig;
-import org.danuja25.cinesurfer.crawler.ImdbCrawler;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
@@ -13,7 +12,6 @@ import org.danuja25.cinesurfer.dataaccess.model.tag.TagEntity;
 import org.danuja25.cinesurfer.datatransfer.CastMember;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixDto;
-import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.danuja25.cinesurfer.datatransfer.FlixType;
 import org.danuja25.cinesurfer.datatransfer.Tag;
@@ -33,7 +31,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.*;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.util.Objects.isNull;
@@ -44,7 +41,6 @@ public class FlixService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FlixService.class);
 
-    private final ImdbCrawler imdbCrawler;
     private final CastService castService;
     private final TagService tagService;
     private final OutboxRepository outboxRepository;
@@ -53,10 +49,9 @@ public class FlixService {
     private FlixRepository flixRepository;
     private FlixMapper flixMapper;
 
-    public FlixService(ImdbCrawler imdbCrawler, final FlixRepository flixRepository,
+    public FlixService(final FlixRepository flixRepository,
             CastService castService, TagService tagService, OutboxRepository outboxRepository,
             ObjectMapper objectMapper, TransactionTemplate requiresNewTransactionTemplate) {
-        this.imdbCrawler = imdbCrawler;
         this.flixRepository = flixRepository;
         this.castService = castService;
         this.tagService = tagService;
@@ -114,13 +109,7 @@ public class FlixService {
         return List.of();
     }
 
-    public Optional<FlixImdbSearch> getNextFlixForImdb() {
-        return getFlixesWithoutImdbid()
-                .stream()
-                .filter(flix -> nonNull(flix.getName()) && !flix.getName().isBlank() && flix.getYear() > 0)
-                .findFirst()
-                .map(flix -> new FlixImdbSearch(flix, imdbCrawler.searchImdb(flix)));
-    }
+
 
     public void assignImdbId(long flixId, String imdbId) {
         updateImdbId(flixId, imdbId);
@@ -171,28 +160,7 @@ public class FlixService {
         return updated;
     }
 
-    public void populateImdbIds() {
-        List<Flix> flixes = getFlixesWithoutImdbid();
-        List<String> unsuccessful = new ArrayList<>();
-        flixes.stream()
-                .filter(flix -> nonNull(flix.getName()) && !flix.getName().isBlank() && flix.getYear() > 0)
-                .forEach(flix -> imdbCrawler.findImdbId(flix)
-                        .ifPresentOrElse(flix::setImdbId,
-                                () -> unsuccessful.add(flix.getName() + " " + flix.getYear())));
-        saveAll(flixes);
-        LOGGER.info("Total: {}", flixes.size());
-        LOGGER.info("Unsuccessful: {}", unsuccessful.size());
-        unsuccessful.forEach(LOGGER::info);
-    }
 
-    public void populateCastAndTags() {
-        List<Flix> flixes = streamAllFlixes().collect(Collectors.toList());
-        flixes.stream()
-                .filter(flix -> nonNull(flix.getImdbId()) && !flix.getImdbId().isBlank())
-                .filter(flix -> flix.getCast().isEmpty() || flix.getTags().isEmpty())
-                .forEach(imdbCrawler::fillCastAndTags);
-        saveAll(flixes);
-    }
 
     public void getSeries(List<Flix> movies) {
         movies.stream()

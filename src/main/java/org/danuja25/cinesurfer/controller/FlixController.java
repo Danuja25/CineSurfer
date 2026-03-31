@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixDto;
-import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.danuja25.cinesurfer.service.FlixService;
 import org.danuja25.cinesurfer.validation.OnCreate;
@@ -33,7 +32,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.danuja25.cinesurfer.util.EndpointNaming.FLIX;
 
@@ -110,11 +108,7 @@ public class FlixController {
         return ResponseEntity.ok(flixService.getFlixesForCast(castImdbId));
     }
 
-    @GetMapping("/imdb/next")
-    public ResponseEntity<FlixImdbSearch> nextImdbCandidate() {
-        Optional<FlixImdbSearch> next = flixService.getNextFlixForImdb();
-        return next.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
-    }
+
 
     @PostMapping("/{id}/imdb")
     public ResponseEntity<Void> updateImdbId(@PathVariable("id") long id, @RequestParam("imdbId") String imdbId) {

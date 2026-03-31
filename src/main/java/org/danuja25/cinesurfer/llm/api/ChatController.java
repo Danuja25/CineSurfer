@@ -3,15 +3,12 @@ package org.danuja25.cinesurfer.llm.api;
 import jakarta.validation.Valid;
 import org.danuja25.cinesurfer.llm.ChatBotService;
 import org.danuja25.cinesurfer.llm.security.ChatInputSanitizer;
-import org.danuja25.cinesurfer.llm.security.ChatRateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
 import java.util.Optional;
@@ -41,11 +38,8 @@ public class ChatController {
   private static final int LOG_TRUNCATE_LENGTH = 100;
 
   private final Optional<ChatBotService> chatBotService;
-  private final ChatRateLimiter chatRateLimiter;
-
-  public ChatController(Optional<ChatBotService> chatBotService, ChatRateLimiter chatRateLimiter) {
+  public ChatController(Optional<ChatBotService> chatBotService) {
     this.chatBotService = chatBotService;
-    this.chatRateLimiter = chatRateLimiter;
   }
 
   /**
@@ -60,12 +54,6 @@ public class ChatController {
     // Secure logging — truncate user message to avoid leaking full prompts
     LOGGER.info("Chat request from user [{}]: {}", userId,
             ChatInputSanitizer.truncateForLog(request.message(), LOG_TRUNCATE_LENGTH));
-
-    // Per-user rate limiting
-    if (!chatRateLimiter.tryConsume(userId)) {
-      throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-              "Chat rate limit exceeded. Please try again later.");
-    }
 
     if (chatBotService.isEmpty()) {
        return new ChatBotResponse("AI features are currently disabled because an API key is not configured.", List.of());
