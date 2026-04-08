@@ -4,7 +4,6 @@ import org.danuja25.cinesurfer.config.TestSecurityConfig;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.RecommendationDto;
 import org.danuja25.cinesurfer.datatransfer.Tag;
-import org.danuja25.cinesurfer.service.MapperService;
 import org.danuja25.cinesurfer.service.RelevancyService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,9 +30,6 @@ public class RecommendationControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    @MockitoBean
-    private MapperService mapperService; // Just to address the mapper in application class
 
     @MockitoBean
     private RelevancyService relevancyService;

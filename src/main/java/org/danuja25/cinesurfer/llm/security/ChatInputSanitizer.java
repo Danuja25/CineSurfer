@@ -19,8 +19,20 @@ public final class ChatInputSanitizer {
 
     private static final Pattern SCRIPT_TAG = Pattern.compile(
             "<\\s*/?\\s*script[^>]*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern IFRAME_TAG = Pattern.compile(
+            "<\\s*/?\\s*iframe[^>]*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OBJECT_TAG = Pattern.compile(
+            "<\\s*/?\\s*object[^>]*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EMBED_TAG = Pattern.compile(
+            "<\\s*/?\\s*embed[^>]*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern FORM_TAG = Pattern.compile(
+            "<\\s*/?\\s*form[^>]*>", Pattern.CASE_INSENSITIVE);
     private static final Pattern JAVASCRIPT_URI = Pattern.compile(
             "javascript\\s*:", Pattern.CASE_INSENSITIVE);
+    private static final Pattern VBSCRIPT_URI = Pattern.compile(
+            "vbscript\\s*:", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DATA_URI = Pattern.compile(
+            "data\\s*:[^,]*;base64", Pattern.CASE_INSENSITIVE);
     private static final Pattern ON_EVENT_HANDLER = Pattern.compile(
             "\\bon\\w+\\s*=", Pattern.CASE_INSENSITIVE);
 
@@ -33,7 +45,13 @@ public final class ChatInputSanitizer {
             return response;
         }
         String sanitized = SCRIPT_TAG.matcher(response).replaceAll("");
+        sanitized = IFRAME_TAG.matcher(sanitized).replaceAll("");
+        sanitized = OBJECT_TAG.matcher(sanitized).replaceAll("");
+        sanitized = EMBED_TAG.matcher(sanitized).replaceAll("");
+        sanitized = FORM_TAG.matcher(sanitized).replaceAll("");
         sanitized = JAVASCRIPT_URI.matcher(sanitized).replaceAll("");
+        sanitized = VBSCRIPT_URI.matcher(sanitized).replaceAll("");
+        sanitized = DATA_URI.matcher(sanitized).replaceAll("");
         sanitized = ON_EVENT_HANDLER.matcher(sanitized).replaceAll("");
         return sanitized;
     }
@@ -46,6 +64,33 @@ public final class ChatInputSanitizer {
             return response;
         }
         return response.substring(0, maxLength) + "\n... [response truncated for safety]";
+    }
+
+    // --- Input Sanitization ---
+
+    /** Unicode direction-override characters that can be used for visual text manipulation attacks. */
+    private static final Pattern UNICODE_DIRECTION_OVERRIDES = Pattern.compile(
+            "[\u202A-\u202E\u2066-\u2069]");
+    /** Collapse 3+ consecutive whitespace characters into 2. */
+    private static final Pattern EXCESSIVE_WHITESPACE = Pattern.compile(
+            "(\\s)\\1{2,}");
+
+    /**
+     * Sanitize user input before it reaches the LLM.
+     * Strips null-bytes, Unicode direction-override characters,
+     * and collapses excessive whitespace.
+     */
+    public static String sanitizeInput(String message) {
+        if (message == null || message.isEmpty()) {
+            return message;
+        }
+        // Strip null bytes
+        String sanitized = message.replace("\0", "");
+        // Remove unicode direction-override characters
+        sanitized = UNICODE_DIRECTION_OVERRIDES.matcher(sanitized).replaceAll("");
+        // Collapse excessive whitespace
+        sanitized = EXCESSIVE_WHITESPACE.matcher(sanitized).replaceAll("$1$1");
+        return sanitized;
     }
 
     // --- SSRF Protection ---

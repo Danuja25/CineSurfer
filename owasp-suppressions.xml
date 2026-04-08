@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!--
+        OWASP Dependency Check suppression file for CineSurfer.
+        Add entries here to suppress known false positives.
+        Each suppression should include a comment explaining WHY it is suppressed.
+        Review this file periodically and remove entries that are no longer needed.
+
+        Example:
+        <suppress>
+            <notes><![CDATA[
+                False positive: CVE-XXXX-XXXX affects version X.Y.Z but we use A.B.C
+                which has the fix applied.
+            ]]></notes>
+            <cve>CVE-XXXX-XXXX</cve>
+        </suppress>
+    -->
+</suppressions>

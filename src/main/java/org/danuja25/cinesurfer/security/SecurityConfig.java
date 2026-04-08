@@ -71,7 +71,12 @@ public class SecurityConfig {
                                                                 .jwtAuthenticationConverter(
                                                                                 jwtAuthenticationConverter())))
                                 .headers(headers -> headers
-                                                .frameOptions(HeadersConfigurer.FrameOptionsConfig::disable));
+                                                .frameOptions(HeadersConfigurer.FrameOptionsConfig::disable)
+                                                .contentSecurityPolicy(csp -> csp
+                                                                .policyDirectives("default-src 'self'; script-src 'self'; object-src 'none'"))
+                                                .referrerPolicy(referrer -> referrer
+                                                                .policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                                                .contentTypeOptions(Customizer.withDefaults()));
 
                 return httpSecurity.build();
         }

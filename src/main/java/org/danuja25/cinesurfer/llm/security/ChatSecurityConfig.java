@@ -34,6 +34,12 @@ public class ChatSecurityConfig {
     /** Domains allowed for the WebTools fetchAndExtract tool (empty = all non-internal). */
     private List<String> allowedFetchDomains = List.of();
 
+    /** Whether prompt injection detection should block requests (true) or only log warnings (false). */
+    private boolean promptInjectionBlockEnabled = false;
+
+    /** Maximum estimated input tokens (word-count × 1.3 heuristic) before the request is rejected. */
+    private int maxInputTokenEstimate = 800;
+
     // --- Getters and Setters ---
 
     public int getMaxMessageLength() {
@@ -90,5 +96,21 @@ public class ChatSecurityConfig {
 
     public void setAllowedFetchDomains(List<String> allowedFetchDomains) {
         this.allowedFetchDomains = allowedFetchDomains;
+    }
+
+    public boolean isPromptInjectionBlockEnabled() {
+        return promptInjectionBlockEnabled;
+    }
+
+    public void setPromptInjectionBlockEnabled(boolean promptInjectionBlockEnabled) {
+        this.promptInjectionBlockEnabled = promptInjectionBlockEnabled;
+    }
+
+    public int getMaxInputTokenEstimate() {
+        return maxInputTokenEstimate;
+    }
+
+    public void setMaxInputTokenEstimate(int maxInputTokenEstimate) {
+        this.maxInputTokenEstimate = maxInputTokenEstimate;
     }
 }

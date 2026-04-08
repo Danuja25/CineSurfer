@@ -2,7 +2,6 @@ package org.danuja25.cinesurfer.kafka;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.danuja25.cinesurfer.config.KafkaConfig;
-import org.danuja25.cinesurfer.crawler.ImdbCrawler;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.event.FlixEvent;
 import org.danuja25.cinesurfer.service.FlixService;
@@ -16,10 +15,8 @@ import org.springframework.kafka.core.KafkaTemplate;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,9 +30,6 @@ class FlixKafkaTest {
     private ObjectMapper objectMapper;
 
     @Mock
-    private ImdbCrawler imdbCrawler;
-
-    @Mock
     private FlixService flixService;
 
     private FlixProducer flixProducer;
@@ -44,7 +38,7 @@ class FlixKafkaTest {
     @BeforeEach
     void setUp() {
         flixProducer = new FlixProducer(kafkaTemplate, objectMapper);
-        flixConsumer = new FlixConsumer(imdbCrawler, flixService, objectMapper);
+        flixConsumer = new FlixConsumer(objectMapper);
     }
 
     @Test
@@ -82,7 +76,5 @@ class FlixKafkaTest {
         flixConsumer.consumeFlixEvent(payload);
 
         verify(flixService).getFlix(1L);
-        // Since flix has no IMDB ID, it should try to find it
-        verify(imdbCrawler).findImdbId(flix);
     }
 }

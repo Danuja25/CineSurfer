@@ -42,8 +42,7 @@ public class MovieTools {
         List<FlixEntity> movies = flixRepository.findByIdIn(ids.getContent());
         var sb = new StringBuilder("Found " + movies.size() + " movie(s):\n");
         for (var m : movies) {
-            sb.append("- ID: ").append(m.getId())
-                    .append(" | Title: ").append(m.getTitle() != null ? m.getTitle() : m.getName())
+            sb.append("- Title: ").append(m.getTitle() != null ? m.getTitle() : m.getName())
                     .append(" | Year: ").append(m.getYear())
                     .append(" | Rating: ").append(m.getRating())
                     .append(" | Type: ").append(m.getType())
@@ -52,14 +51,20 @@ public class MovieTools {
         return sb.toString();
     }
 
+    private static final long MAX_MOVIE_ID = 10_000_000L;
+
     @Tool(description = "Get detailed information about a specific movie by its database ID, including cast members and tags/genres.")
     @Transactional(readOnly = true)
     public String getMovieDetails(
             @ToolParam(description = "The numeric database ID of the movie") long movieId) {
 
+        if (movieId <= 0 || movieId > MAX_MOVIE_ID) {
+            return "Invalid movie ID. Please use a valid movie identifier.";
+        }
+
         return flixRepository.findDetailedById(movieId)
                 .map(this::formatFlixDetail)
-                .orElse("No movie found with ID " + movieId);
+                .orElse("No movie found with that ID");
     }
 
     @Tool(description = "Search for cast members (actors, directors) in the local database by name.")

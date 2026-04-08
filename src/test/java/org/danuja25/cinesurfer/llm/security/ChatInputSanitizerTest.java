@@ -193,4 +193,90 @@ class ChatInputSanitizerTest {
             assertEquals("[null]", ChatInputSanitizer.truncateForLog(null, 100));
         }
     }
+
+    // =============== Input Sanitization ===============
+
+    @Nested
+    class InputSanitization {
+
+        @Test
+        void stripsNullBytes() {
+            String input = "Hello\0World";
+            String result = ChatInputSanitizer.sanitizeInput(input);
+            assertFalse(result.contains("\0"));
+            assertEquals("HelloWorld", result);
+        }
+
+        @Test
+        void stripsUnicodeDirectionOverrides() {
+            String input = "a\u202Ab\u202Bc\u202Cd\u202De\u202E";
+            String result = ChatInputSanitizer.sanitizeInput(input);
+            assertEquals("abcde", result);
+        }
+
+        @Test
+        void collapsesExcessiveWhitespace() {
+            String input = "Hello    World";
+            String result = ChatInputSanitizer.sanitizeInput(input);
+            assertEquals("Hello  World", result);
+        }
+
+        @Test
+        void handlesNull() {
+            assertNull(ChatInputSanitizer.sanitizeInput(null));
+        }
+
+        @Test
+        void handlesEmpty() {
+            assertEquals("", ChatInputSanitizer.sanitizeInput(""));
+        }
+    }
+
+    // =============== Enhanced Output Sanitization ===============
+
+    @Nested
+    class EnhancedOutputSanitization {
+
+        @Test
+        void stripsIframeTags() {
+            String input = "See: <iframe src='evil.com'></iframe>";
+            String result = ChatInputSanitizer.sanitizeOutput(input);
+            assertFalse(result.toLowerCase().contains("<iframe"));
+        }
+
+        @Test
+        void stripsObjectTags() {
+            String input = "obj: <object data='malware.swf'></object>";
+            String result = ChatInputSanitizer.sanitizeOutput(input);
+            assertFalse(result.toLowerCase().contains("<object"));
+        }
+
+        @Test
+        void stripsEmbedTags() {
+            String input = "<embed src='evil.swf'>";
+            String result = ChatInputSanitizer.sanitizeOutput(input);
+            assertFalse(result.toLowerCase().contains("<embed"));
+        }
+
+        @Test
+        void stripsFormTags() {
+            String input = "<form action='evil.com'><input></form>";
+            String result = ChatInputSanitizer.sanitizeOutput(input);
+            assertFalse(result.toLowerCase().contains("<form"));
+        }
+
+        @Test
+        void stripsVbscriptUri() {
+            String input = "Click [here](vbscript:MsgBox)";
+            String result = ChatInputSanitizer.sanitizeOutput(input);
+            assertFalse(result.toLowerCase().contains("vbscript:"));
+        }
+
+        @Test
+        void stripsDataUri() {
+            String input = "![img](data:text/html;base64,PHNjcmlwdD4=)";
+            String result = ChatInputSanitizer.sanitizeOutput(input);
+            assertFalse(result.contains("base64"));
+        }
+    }
 }

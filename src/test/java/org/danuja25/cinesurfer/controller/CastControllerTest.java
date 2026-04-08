@@ -1,7 +1,6 @@
 package org.danuja25.cinesurfer.controller;
 
 import org.danuja25.cinesurfer.service.CastService;
-import org.danuja25.cinesurfer.service.MapperService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -25,9 +24,6 @@ public class CastControllerTest {
 
     @MockitoBean
     private CastService castService;
-
-    @MockitoBean
-    private MapperService mapperService; // to satisfy application context
 
     @Test
     public void searchInvokesService() throws Exception {

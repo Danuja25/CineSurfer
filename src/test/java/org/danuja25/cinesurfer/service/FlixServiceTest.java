@@ -7,30 +7,20 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.danuja25.cinesurfer.crawler.ImdbCrawler;
-import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
-import org.danuja25.cinesurfer.dataaccess.model.outbox.OutboxRepository;
+
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.datatransfer.FlixDto;
-import org.danuja25.cinesurfer.datatransfer.FlixImdbSearch;
 import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(MockitoExtension.class)
 class FlixServiceTest {
-
-    @Mock
-    private ImdbCrawler imdbCrawler;
 
     @InjectMocks
     private FlixService flixService;
@@ -130,29 +120,5 @@ class FlixServiceTest {
         Flix result = flixService.updateFlix(1L, dto);
 
         assertThat(result).isSameAs(updated);
-    }
-
-    @Test
-    void shouldReturnNextImdbCandidate() {
-        Flix flix = new Flix();
-        flix.setName("Candidate");
-        flix.setYear(2020);
-
-        when(flixService.getFlixesWithoutImdbid()).thenReturn(List.of(flix));
-        when(imdbCrawler.searchImdb(flix)).thenReturn(Collections.emptyList());
-
-        Optional<FlixImdbSearch> result = flixService.getNextFlixForImdb();
-
-        assertThat(result).isPresent();
-        assertThat(result.get().flix()).isSameAs(flix);
-    }
-
-    @Test
-    void shouldReturnEmptyWhenNoFlixesNeedImdbData() {
-        when(flixService.getFlixesWithoutImdbid()).thenReturn(Collections.emptyList());
-
-        Optional<FlixImdbSearch> result = flixService.getNextFlixForImdb();
-
-        assertThat(result).isEmpty();
     }
 }

@@ -124,7 +124,7 @@ cinesurfer:
     retry-delay: 5000
   groq:
     enabled: ${GROQ_ENABLED:false}
-    api-key: ${GROQ_API_KEY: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}
+    api-key: ${GROQ_API_KEY:}
     base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
     model: ${GROQ_MODEL:llama-3.3-70b-versatile}
     temperature: 0.1
@@ -314,10 +314,8 @@ external:
   brave:
     apiKey: ${BRAVE_API_KEY:}
   tmdb:
-    apiKey: ${TMDB_API_KEY:eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJiZWFiOWViYjc4MmIwZjI1YTdkYTBhOTg4YmFlZmE5ZiIsIm5iZiI6MTc1NzE1MzI3NC44MzIsInN1YiI6IjY4YmMwN2ZhMzllZGM0MmE1MzFiYzEwZSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.iw45e8MtwRz53_DjlJeH4QdwYr1UAAqW4T3tOlYuWQo}
+    apiKey: ${TMDB_API_KEY:}
     baseUrl: https://api.themoviedb.org/3
     enabled: true
     timeout: 30
 
-  groq:
-    apiKey: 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

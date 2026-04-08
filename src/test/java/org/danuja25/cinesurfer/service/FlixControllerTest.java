@@ -35,9 +35,6 @@ public class FlixControllerTest {
     @MockitoBean
     private FlixService flixService;
 
-    @MockitoBean
-    private MapperService mapperService; // Just to address the mapper in application class
-
     private final ObjectMapper objectMapper = new ObjectMapper();
     private FlixDto first;
 

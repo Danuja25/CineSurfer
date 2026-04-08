@@ -15,6 +15,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import net.dankito.readability4j.Readability4J;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 
 /**
  * Web tools for search and content extraction.
@@ -31,13 +33,17 @@ public class WebTools {
 
   private final WebClient.Builder http;
   private final ChatSecurityConfig securityConfig;
+  private final Counter webSearchCounter;
+  private final Counter fetchCounter;
 
   @Value("${external.brave.apiKey:}")
   String braveKey;
 
-  public WebTools(WebClient.Builder http, ChatSecurityConfig securityConfig) {
+  public WebTools(WebClient.Builder http, ChatSecurityConfig securityConfig, MeterRegistry registry) {
     this.http = http;
     this.securityConfig = securityConfig;
+    this.webSearchCounter = registry.counter("cinesurfer_llm_tool_calls_total", "tool", "webSearch");
+    this.fetchCounter = registry.counter("cinesurfer_llm_tool_calls_total", "tool", "fetchAndExtract");
   }
 
   public record SearchHit(String title, String url, String snippet) {
@@ -52,14 +58,19 @@ public class WebTools {
   @Tool(description = "Search the web using Brave Search API for latest news, updates, reviews, or any information about movies, actors, directors, or related topics. Use this after checking the local database to supplement with external information.")
   public String webSearch(
       @ToolParam(description = "The search query to look up on the web") String query) {
+    webSearchCounter.increment();
+
     if (braveKey == null || braveKey.isBlank()) {
       return "Web search is not available (no API key configured).";
     }
 
+    // Sanitize query input
+    String sanitizedQuery = ChatInputSanitizer.sanitizeInput(query);
+
     Map<?, ?> res = http.build().get()
         .uri(uri -> uri
             .scheme("https").host("api.search.brave.com").path("/res/v1/web/search")
-            .queryParam("q", query).queryParam("count", 5).build())
+            .queryParam("q", sanitizedQuery).queryParam("count", 5).build())
         .header("X-Subscription-Token", braveKey)
         .retrieve()
         .bodyToMono(Map.class)
@@ -81,7 +92,7 @@ public class WebTools {
       return "No web search results found for: " + query;
     }
 
-    var sb = new StringBuilder("Web search results for '" + query + "':\n");
+    var sb = new StringBuilder("Web search results for '" + sanitizedQuery + "':\n");
     for (var hit : hits) {
       sb.append("- **").append(hit.title()).append("**\n")
           .append("  URL: ").append(hit.url()).append("\n")
@@ -99,13 +110,22 @@ public class WebTools {
   @Tool(description = "Fetch and extract the main text content from a URL. Use this to read the full content of a web page found via web search.")
   public String fetchAndExtract(
       @ToolParam(description = "The full URL to fetch and extract text from") String url) {
+    fetchCounter.increment();
 
     // SSRF protection — validate URL before fetching
     String validationError = ChatInputSanitizer.validateUrlForFetch(
             url, securityConfig.getAllowedFetchDomains());
     if (validationError != null) {
-      LOGGER.warn("SSRF protection blocked URL fetch: {} — reason: {}", url, validationError);
+      LOGGER.warn("SSRF protection blocked URL fetch — reason: {}", validationError);
       return "Cannot fetch this URL: " + validationError;
+    }
+
+    // Log domain access for future restriction analysis
+    try {
+      String host = java.net.URI.create(url).getHost();
+      LOGGER.info("LLM tool fetching domain: {}", host);
+    } catch (Exception ignored) {
+      // URL already validated above, this is a best-effort log
     }
 
     String html = http.build().get().uri(url)
@@ -115,7 +135,7 @@ public class WebTools {
         .block();
 
     if (html == null || html.isBlank())
-      return "Could not fetch content from " + url;
+      return "Could not fetch content from the requested URL.";
 
     Document doc = Jsoup.parse(html, url);
     Readability4J readability = new Readability4J(url, doc.html());
