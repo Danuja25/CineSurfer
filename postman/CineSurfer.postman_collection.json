@@ -105,106 +105,6 @@
       ]
     },
     {
-      "name": "LLM Chat",
-      "item": [
-        {
-          "name": "POST /api/chat",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{auth_token}}",
-                "disabled": true
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"message\": \"Any recent news on Dune: Part Two?\",\n  \"movieTitles\": [\"Dune: Part Two\"],\n  \"personNames\": [\"Zendaya\"]\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/chat",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "chat"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('response contains answer field', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json).to.have.property('answer');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/chat/stream",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "text/event-stream"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{auth_token}}",
-                "disabled": true
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/chat/stream?message={{stream_message}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "chat",
-                "stream"
-              ],
-              "query": [
-                {
-                  "key": "message",
-                  "value": "{{stream_message}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK for stream endpoint', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
       "name": "Auth API",
       "item": [
         {
@@ -389,6 +289,355 @@
       ]
     },
     {
+      "name": "WebAuthn (Passkeys)",
+      "description": "WebAuthn/Passkey registration, authentication, and credential management endpoints.",
+      "item": [
+        {
+          "name": "POST /api/auth/webauthn/register/options",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"My Passkey\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/webauthn/register/options",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "webauthn",
+                "register",
+                "options"
+              ]
+            },
+            "description": "Generate registration options for the authenticated user. Requires existing JWT authentication."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('response contains challenge', function () {",
+                  "  pm.expect(json).to.have.property('challenge');",
+                  "});",
+                  "pm.environment.set('webauthn_challenge', json.challenge);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/webauthn/register/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge\": \"{{webauthn_challenge}}\",\n  \"credentialId\": \"credential-id-base64\",\n  \"attestationObject\": \"attestation-object-base64\",\n  \"clientDataJSON\": \"client-data-json-base64\",\n  \"displayName\": \"My Passkey\",\n  \"transports\": [\"internal\", \"hybrid\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/webauthn/register/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "webauthn",
+                "register",
+                "verify"
+              ]
+            },
+            "description": "Verify and complete passkey registration."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('registration succeeded', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/webauthn/authenticate/options",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{keycloak_username}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/webauthn/authenticate/options",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "webauthn",
+                "authenticate",
+                "options"
+              ]
+            },
+            "description": "Generate authentication options for passkey login. Does not require existing authentication."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('response contains challenge', function () {",
+                  "  pm.expect(json).to.have.property('challenge');",
+                  "});",
+                  "pm.environment.set('webauthn_auth_challenge', json.challenge);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/webauthn/authenticate/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge\": \"{{webauthn_auth_challenge}}\",\n  \"credentialId\": \"credential-id-base64\",\n  \"authenticatorData\": \"authenticator-data-base64\",\n  \"clientDataJSON\": \"client-data-json-base64\",\n  \"signature\": \"signature-base64\",\n  \"userHandle\": \"user-handle-base64\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/webauthn/authenticate/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "webauthn",
+                "authenticate",
+                "verify"
+              ]
+            },
+            "description": "Verify passkey authentication and return JWT token."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('authentication succeeded', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "});",
+                  "pm.test('access token is present', function () {",
+                  "  pm.expect(json).to.have.property('accessToken');",
+                  "});",
+                  "if (json.accessToken) {",
+                  "  pm.environment.set('auth_token', json.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/auth/webauthn/credentials",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/webauthn/credentials",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "webauthn",
+                "credentials"
+              ]
+            },
+            "description": "List all passkeys for the authenticated user."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('response is an array', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/auth/webauthn/credentials/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/webauthn/credentials/{{webauthn_credential_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "webauthn",
+                "credentials",
+                "{{webauthn_credential_id}}"
+              ]
+            },
+            "description": "Delete a passkey."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('deletion succeeded', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LLM Chat",
+      "item": [
+        {
+          "name": "POST /api/chat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Any recent news on Dune: Part Two?\",\n  \"history\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"What movies are in my library?\"\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": \"You have 42 movies in your CineSurfer library.\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "description": "Chat with the AI assistant about movies in your catalog. The LLM will automatically query the local database and search the web as needed. Request body uses 'message' (max 2000 chars) and optional 'history' (max 20 messages with role user|assistant)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('response contains answer field', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('answer');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Flix",
       "item": [
         {
@@ -431,6 +680,48 @@
                 "exec": [
                   "pm.test('returns 200 OK', function () {",
                   "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /v1/flix/:id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/flix/{{flix_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "flix",
+                "{{flix_id}}"
+              ]
+            },
+            "description": "Get a single flix by its ID."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('response contains flix id', function () {",
+                  "  pm.expect(json).to.have.property('id');",
                   "});"
                 ]
               }
@@ -510,6 +801,48 @@
                 "exec": [
                   "pm.test('returns 200 OK for streaming export', function () {",
                   "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /v1/flix/next-episodes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/flix/next-episodes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "flix",
+                "next-episodes"
+              ]
+            },
+            "description": "Get the next episode air dates for all favourite TV shows. Returns NextEpisodeInfo objects with show name, status, season/episode info, and air dates."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('response is an array', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('array');",
                   "});"
                 ]
               }
@@ -687,44 +1020,6 @@
           ]
         },
         {
-          "name": "GET /v1/flix/imdb/next",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{auth_token}}",
-                "disabled": true
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/v1/flix/imdb/next",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "v1",
-                "flix",
-                "imdb",
-                "next"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK or 204 No Content', function () {",
-                  "  pm.expect([200, 204]).to.include(pm.response.code);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "POST /v1/flix/:id/imdb",
           "request": {
             "method": "POST",
@@ -761,6 +1056,172 @@
                 "exec": [
                   "pm.test('returns 200 OK', function () {",
                   "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Favourites",
+      "description": "Manage favourite TV shows/movies for the current user.",
+      "item": [
+        {
+          "name": "GET /v1/favourites",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/favourites",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "favourites"
+              ]
+            },
+            "description": "Get all favourites for the current user."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('response is an array', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /v1/favourites/:flixId",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/favourites/{{flix_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "favourites",
+                "{{flix_id}}"
+              ]
+            },
+            "description": "Add a flix to the user's favourites."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('response contains flixId', function () {",
+                  "  pm.expect(json).to.have.property('flixId');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /v1/favourites/:flixId",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/favourites/{{flix_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "favourites",
+                "{{flix_id}}"
+              ]
+            },
+            "description": "Remove a flix from the user's favourites."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /v1/favourites/:flixId/status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/favourites/{{flix_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "favourites",
+                "{{flix_id}}",
+                "status"
+              ]
+            },
+            "description": "Check if a flix is in the user's favourites."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('response is a boolean', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.a('boolean');",
                   "});"
                 ]
               }
@@ -1359,331 +1820,6 @@
                   "key": "minScore",
                   "value": "{{min_score}}"
                 }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Mapping",
-      "item": [
-        {
-          "name": "POST /v1/mapping/start",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{editor_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/v1/mapping/start",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "v1",
-                "mapping",
-                "start"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /v1/mapping/status",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{auth_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/v1/mapping/status",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "v1",
-                "mapping",
-                "status"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /v1/mapping/cancel",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{editor_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/v1/mapping/cancel",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "v1",
-                "mapping",
-                "cancel"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /v1/mapping/relevancies",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{editor_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/v1/mapping/relevancies",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "v1",
-                "mapping",
-                "relevancies"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /v1/mapping/stream",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "text/event-stream"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{auth_token}}",
-                "disabled": true
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/v1/mapping/stream",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "v1",
-                "mapping",
-                "stream"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Rate Limits",
-      "item": [
-        {
-          "name": "GET /api/v1/rate-limits/status",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/v1/rate-limits/status",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "rate-limits",
-                "status"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/v1/rate-limits/status/:host",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/v1/rate-limits/status/{{rate_limit_host}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "rate-limits",
-                "status",
-                "{{rate_limit_host}}"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /api/v1/rate-limits/reset/:host",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/v1/rate-limits/reset/{{rate_limit_host}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "rate-limits",
-                "reset",
-                "{{rate_limit_host}}"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('returns 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /api/v1/rate-limits/reset-all",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/v1/rate-limits/reset",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "rate-limits",
-                "reset"
               ]
             }
           },

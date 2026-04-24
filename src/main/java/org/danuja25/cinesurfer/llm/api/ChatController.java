@@ -1,5 +1,12 @@
 package org.danuja25.cinesurfer.llm.api;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.danuja25.cinesurfer.llm.ChatBotService;
 import org.danuja25.cinesurfer.llm.security.ChatInputSanitizer;
@@ -38,6 +45,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/chat")
 @Validated
+@Tag(name = "LLM Chat", description = "AI-powered movie chatbot with tool calling, per-user rate limiting, and conversation history")
 public class ChatController {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(ChatController.class);
@@ -56,6 +64,26 @@ public class ChatController {
    * The LLM will automatically query the local database and
    * search the web as needed.
    */
+  @Operation(
+          summary = "Chat with the AI assistant",
+          description = """
+                  Send a message to the AI assistant about movies and TV shows in your CineSurfer catalog.
+                  The LLM will automatically query the local database and search the web as needed.
+
+                  **Rate Limiting:** Each user is limited to a fixed number of requests per minute.
+                  The `X-RateLimit-Remaining` header shows remaining quota.
+
+                  **Conversation History:** Include previous messages via the `history` array (max 20 messages)
+                  to maintain context across turns. Each message has a `role` (user/assistant) and `content`.""")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Chat response returned",
+                  headers = @Header(name = "X-RateLimit-Remaining", description = "Remaining rate limit tokens",
+                          schema = @Schema(type = "integer"))),
+          @ApiResponse(responseCode = "429", description = "Rate limit exceeded – retry after 60 seconds",
+                  headers = @Header(name = "Retry-After", description = "Seconds to wait before retrying",
+                          schema = @Schema(type = "integer")),
+                  content = @Content)
+  })
   @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<ChatBotResponse> chat(@Valid @RequestBody ChatBotRequest request, Principal principal) {
     String userId = principal != null ? principal.getName() : "anonymous";

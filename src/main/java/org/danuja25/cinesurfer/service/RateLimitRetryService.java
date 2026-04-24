@@ -67,6 +67,31 @@ public class RateLimitRetryService {
         log.debug("YTS operation (void) succeeded: {}", operationName);
     }
 
+    /**
+     * Execute a TMDB operation with retry, circuit breaker, and rate limiting
+     */
+    @Retry(name = "tmdb", fallbackMethod = "tmdbFallback")
+    @CircuitBreaker(name = "tmdb", fallbackMethod = "tmdbFallback")
+    @RateLimiter(name = "tmdb")
+    public <T> T executeWithTmdbRetry(Supplier<T> operation, String operationName) {
+        log.debug("Executing TMDB operation: {}", operationName);
+        T result = operation.get();
+        log.debug("TMDB operation succeeded: {}", operationName);
+        return result;
+    }
+
+    /**
+     * Execute a TMDB operation with retry (void return)
+     */
+    @Retry(name = "tmdb", fallbackMethod = "tmdbVoidFallback")
+    @CircuitBreaker(name = "tmdb", fallbackMethod = "tmdbVoidFallback")
+    @RateLimiter(name = "tmdb")
+    public void executeWithTmdbRetryVoid(Runnable operation, String operationName) {
+        log.debug("Executing TMDB operation (void): {}", operationName);
+        operation.run();
+        log.debug("TMDB operation (void) succeeded: {}", operationName);
+    }
+
     // Fallback methods - distinguish between circuit breaker open (expected) and
     // other errors
     private <T> T imdbFallback(Supplier<T> operation, String operationName, Exception e) {
@@ -85,6 +110,15 @@ public class RateLimitRetryService {
 
     private void ytsVoidFallback(Runnable operation, String operationName, Exception e) {
         logFallbackError(operationName, "YTS", e);
+    }
+
+    private <T> T tmdbFallback(Supplier<T> operation, String operationName, Exception e) {
+        logFallbackError(operationName, "TMDB", e);
+        return null;
+    }
+
+    private void tmdbVoidFallback(Runnable operation, String operationName, Exception e) {
+        logFallbackError(operationName, "TMDB", e);
     }
 
     /**

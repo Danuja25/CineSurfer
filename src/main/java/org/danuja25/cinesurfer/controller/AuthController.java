@@ -1,5 +1,11 @@
 package org.danuja25.cinesurfer.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -25,6 +31,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/auth")
 @Validated
+@Tag(name = "Auth API", description = "Keycloak-based authentication – login, token refresh, logout, and token validation")
 public class AuthController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthController.class);
@@ -45,6 +52,11 @@ public class AuthController {
         this.keycloakClientSecret = clientSecret;
     }
 
+    @Operation(summary = "Login with credentials", description = "Exchanges username and password for a Keycloak access token and refresh token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Login successful – tokens returned"),
+            @ApiResponse(responseCode = "401", description = "Invalid credentials", content = @Content)
+    })
     @PostMapping("/login")
     public Mono<ResponseEntity<TokenResponse>> login(@Valid @RequestBody LoginRequest request) {
         LOGGER.info("Login attempt for user: {}", request.getUsername());
@@ -83,6 +95,11 @@ public class AuthController {
                 });
     }
 
+    @Operation(summary = "Refresh access token", description = "Exchanges a refresh token for a new access token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Token refreshed successfully"),
+            @ApiResponse(responseCode = "401", description = "Invalid refresh token", content = @Content)
+    })
     @PostMapping("/refresh")
     public Mono<ResponseEntity<TokenResponse>> refresh(@Valid @RequestBody RefreshRequest request) {
         LOGGER.info("Token refresh attempt");
@@ -119,6 +136,8 @@ public class AuthController {
                 });
     }
 
+    @Operation(summary = "Logout", description = "Invalidates the refresh token at Keycloak (best-effort).")
+    @ApiResponse(responseCode = "200", description = "Logged out successfully")
     @PostMapping("/logout")
     public Mono<ResponseEntity<Map<String, String>>> logout(@Valid @RequestBody LogoutRequest request) {
         LOGGER.info("Logout attempt");
@@ -142,6 +161,12 @@ public class AuthController {
                 });
     }
 
+    @Operation(summary = "Validate current token", description = "Validates the current JWT and returns user claims (username, email, roles, expiry).")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Token is valid – user info returned"),
+            @ApiResponse(responseCode = "401", description = "No valid token", content = @Content)
+    })
     @GetMapping("/validate")
     public ResponseEntity<Map<String, Object>> validateToken(Authentication authentication) {
         if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {

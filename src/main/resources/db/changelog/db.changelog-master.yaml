@@ -9,3 +9,5 @@ databaseChangeLog:
                   file: db/changelog/changelog-004-create-passkey-credentials.yaml
         - include:
                   file: db/changelog/changelog-005-create-cast-media-view.yaml
+        - include:
+                  file: db/changelog/changelog-006-create-favourites.yaml

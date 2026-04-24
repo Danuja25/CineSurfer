@@ -40,6 +40,9 @@ public class ChatSecurityConfig {
     /** Maximum estimated input tokens (word-count × 1.3 heuristic) before the request is rejected. */
     private int maxInputTokenEstimate = 800;
 
+    /** Whether PII scrubbing (emails, phone numbers, SSNs, credit cards) is enabled. */
+    private boolean piiScrubEnabled = true;
+
     // --- Getters and Setters ---
 
     public int getMaxMessageLength() {
@@ -112,5 +115,13 @@ public class ChatSecurityConfig {
 
     public void setMaxInputTokenEstimate(int maxInputTokenEstimate) {
         this.maxInputTokenEstimate = maxInputTokenEstimate;
+    }
+
+    public boolean isPiiScrubEnabled() {
+        return piiScrubEnabled;
+    }
+
+    public void setPiiScrubEnabled(boolean piiScrubEnabled) {
+        this.piiScrubEnabled = piiScrubEnabled;
     }
 }

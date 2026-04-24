@@ -1,5 +1,12 @@
 package org.danuja25.cinesurfer.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -28,6 +35,7 @@ import java.util.Map;
 @RequestMapping("/api/auth/webauthn")
 @RequiredArgsConstructor
 @Validated
+@Tag(name = "WebAuthn (Passkeys)", description = "Passkey registration, passwordless authentication, and credential management")
 public class WebAuthnController {
 
     private final WebAuthnService webAuthnService;
@@ -39,6 +47,13 @@ public class WebAuthnController {
      * Generate registration options for the authenticated user.
      * Requires existing JWT authentication (from Keycloak).
      */
+    @Operation(summary = "Get registration options",
+            description = "Generate WebAuthn registration options for the authenticated user. Requires an existing JWT from Keycloak.")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Registration options generated (contains challenge)"),
+            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content)
+    })
     @PostMapping("/register/options")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<RegistrationOptionsResponse> getRegistrationOptions(
@@ -64,6 +79,14 @@ public class WebAuthnController {
     /**
      * Verify and complete passkey registration.
      */
+    @Operation(summary = "Verify registration",
+            description = "Verify the WebAuthn attestation response and complete passkey registration.")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Passkey registered successfully"),
+            @ApiResponse(responseCode = "400", description = "Verification failed", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content)
+    })
     @PostMapping("/register/verify")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, Object>> verifyRegistration(
@@ -102,6 +125,11 @@ public class WebAuthnController {
      * Generate authentication options for passkey login.
      * Does not require existing authentication.
      */
+    @Operation(summary = "Get authentication options",
+            description = "Generate WebAuthn authentication options for passkey login. No authentication required.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Authentication options generated (contains challenge)")
+    })
     @PostMapping("/authenticate/options")
     public ResponseEntity<AuthenticationOptionsResponse> getAuthenticationOptions(
             @RequestBody(required = false) AuthenticationOptionsRequest request) {
@@ -115,6 +143,12 @@ public class WebAuthnController {
     /**
      * Verify passkey authentication and return JWT token.
      */
+    @Operation(summary = "Verify authentication",
+            description = "Verify the WebAuthn assertion response and return a JWT access token for the authenticated user.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Authentication successful – JWT token returned"),
+            @ApiResponse(responseCode = "401", description = "Verification failed", content = @Content)
+    })
     @PostMapping("/authenticate/verify")
     public ResponseEntity<Map<String, Object>> verifyAuthentication(
             @Valid @RequestBody AuthenticationVerifyRequest request) {
@@ -155,6 +189,12 @@ public class WebAuthnController {
     /**
      * List all passkeys for the authenticated user.
      */
+    @Operation(summary = "List passkeys", description = "Returns all registered passkeys for the authenticated user.")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "List of passkeys"),
+            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content)
+    })
     @GetMapping("/credentials")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<PasskeyInfo>> listCredentials(Authentication authentication) {
@@ -170,10 +210,18 @@ public class WebAuthnController {
     /**
      * Delete a passkey.
      */
+    @Operation(summary = "Delete a passkey", description = "Deletes a specific passkey by ID. The passkey must belong to the authenticated user.")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Passkey deleted successfully"),
+            @ApiResponse(responseCode = "400", description = "Passkey not found or does not belong to user", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content)
+    })
     @DeleteMapping("/credentials/{id}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, Object>> deleteCredential(
             Authentication authentication,
+            @Parameter(description = "Passkey credential ID", example = "1")
             @PathVariable Long id) {
 
         if (!(authentication.getPrincipal() instanceof Jwt jwt)) {

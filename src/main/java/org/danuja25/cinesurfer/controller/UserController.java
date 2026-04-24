@@ -1,5 +1,10 @@
 package org.danuja25.cinesurfer.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.danuja25.cinesurfer.datatransfer.User;
 import org.danuja25.cinesurfer.service.UserService;
 import org.slf4j.Logger;
@@ -15,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/user")
+@Tag(name = "User", description = "Current user profile management")
 public class UserController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserController.class);
@@ -22,6 +28,12 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    @Operation(summary = "Get current user", description = "Returns the profile of the currently authenticated user. Creates or updates the local user record from the JWT claims.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "User profile returned"),
+            @ApiResponse(responseCode = "401", description = "Not authenticated or invalid token", content = @Content),
+            @ApiResponse(responseCode = "500", description = "Internal error retrieving user", content = @Content)
+    })
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<User> getCurrentUser(Authentication authentication) {

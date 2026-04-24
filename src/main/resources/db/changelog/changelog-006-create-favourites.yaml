@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-favourites-table
+      author: antigravity
+      changes:
+        - createTable:
+            tableName: favourite
+            columns:
+              - column:
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                  name: id
+                  type: BIGINT
+              - column:
+                  constraints:
+                    unique: true
+                  name: flix_id
+                  type: BIGINT
+        - addForeignKeyConstraint:
+            baseColumnNames: flix_id
+            baseTableName: favourite
+            constraintName: fk_favourite_flix
+            referencedColumnNames: id
+            referencedTableName: flix
