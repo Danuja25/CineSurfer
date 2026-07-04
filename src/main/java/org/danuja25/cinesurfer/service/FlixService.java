@@ -4,7 +4,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.danuja25.cinesurfer.config.KafkaConfig;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
+import org.danuja25.cinesurfer.dataaccess.model.flix.FlixCastEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
+import org.danuja25.cinesurfer.dataaccess.model.outbox.OutboxEvent;
+import org.danuja25.cinesurfer.dataaccess.model.outbox.OutboxRepository;
+import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
 import org.danuja25.cinesurfer.dataaccess.model.outbox.OutboxEvent;
 import org.danuja25.cinesurfer.dataaccess.model.outbox.OutboxRepository;
 import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
@@ -104,6 +108,13 @@ public class FlixService {
                 .toList();
     }
 
+    public List<Flix> getFlixesWithImdbIdAndMissingData() {
+        return flixRepository.findByPosterIsNullOrCastMappingsIsEmpty().stream()
+                .filter(f -> f.getImdbId() != null && !f.getImdbId().isBlank())
+                .map(flixMapper::daoToDtoWithoutPosterAndCast)
+                .toList();
+    }
+
     public List<Flix> getFlixesForCast(final String castImdbId) {
         // This can be obtained via CastService in the future, for now return empty list
         return List.of();
@@ -144,6 +155,26 @@ public class FlixService {
 
     public Flix updateFlix(long id, FlixDto flixDto) {
         Flix flix = mapDtoToFlix(flixDto);
+        Flix updated = updateFlixInternal(id, flix)
+                .orElseThrow(() -> new ProcessingException("Flix not found", null));
+
+        // Publish event
+        FlixEvent event = FlixEvent.builder()
+                .flixId(updated.getId())
+                .name(updated.getName())
+                .year(updated.getYear())
+                .imdbId(updated.getImdbId())
+                .eventType(EventType.UPDATED)
+                .build();
+        saveOutboxEvent(event, KafkaConfig.TOPIC_FLIX_UPDATED);
+
+        return updated;
+    }
+
+    public Flix updateName(long id, String name) {
+        Flix flix = getFlix(id)
+                .orElseThrow(() -> new ProcessingException("Flix not found", null));
+        flix.setName(name);
         Flix updated = updateFlixInternal(id, flix)
                 .orElseThrow(() -> new ProcessingException("Flix not found", null));
 
@@ -224,18 +255,8 @@ public class FlixService {
 
     public Optional<Flix> updateFlixInternal(long id, Flix flix) {
         return flixRepository.findById(id).map(existing -> {
-            FlixEntity updated = flixMapper.dtoToDao(flix);
-            updated.setId(existing.getId());
-            PosterEntity poster = updated.getPoster();
-            if (poster != null) {
-                if (poster.getImage() != null && poster.getImage().length > 0) {
-                    poster.setFlix(updated);
-                } else {
-                    LOGGER.warn("Poster for {} not saved due to missing image data", updated.getName());
-                    updated.setPoster(null);
-                }
-            }
-            FlixEntity saved = flixRepository.save(updated);
+            updateFlixEntity(existing, flix);
+            FlixEntity saved = flixRepository.save(existing);
             return flixMapper.daoToDto(saved);
         });
     }
@@ -293,13 +314,18 @@ public class FlixService {
 
         // Handle cast members with duplicate protection
         if (flix.getCast() != null && !flix.getCast().isEmpty()) {
-            Set<CastMemberEntity> persistedCast = new HashSet<>();
-
+            List<FlixCastEntity> persistedCast = new ArrayList<>();
+            
+            int order = 0;
             for (CastMember castMember : flix.getCast()) {
                 try {
                     CastMemberEntity castEntity = castService.getOrCreateCastMember(castMember);
                     if (castEntity != null) {
-                        persistedCast.add(castEntity);
+                        FlixCastEntity fce = new FlixCastEntity();
+                        fce.setCastMember(castEntity);
+                        fce.setFlix(flixEntity);
+                        fce.setCastOrder(castMember.order() != null ? castMember.order() : order++);
+                        persistedCast.add(fce);
                     }
                 } catch (Exception e) {
                     LOGGER.warn("Failed to persist cast member '{}' for flix '{}': {}",
@@ -308,7 +334,12 @@ public class FlixService {
                 }
             }
 
-            flixEntity.setCast(persistedCast);
+            if (flixEntity.getCastMappings() == null) {
+                flixEntity.setCastMappings(persistedCast);
+            } else {
+                flixEntity.getCastMappings().clear();
+                flixEntity.getCastMappings().addAll(persistedCast);
+            }
         }
 
         // Handle tags
@@ -326,10 +357,19 @@ public class FlixService {
                     throw e;
                 }
             }
-            flixEntity.setTags(persistedTags);
+            
+            if (flixEntity.getTags() == null) {
+                flixEntity.setTags(persistedTags);
+            } else {
+                flixEntity.getTags().clear();
+                flixEntity.getTags().addAll(persistedTags);
+            }
         }
 
         // Save flix (cascade will handle poster)
+        if (flixEntity.getPoster() != null) {
+            flixEntity.getPoster().setFlix(flixEntity);
+        }
         flixRepository.save(flixEntity);
         LOGGER.debug("Saved flix '{}'", flix.getName());
     }
@@ -346,6 +386,17 @@ public class FlixService {
         if (dto.getSize() != null)
             entity.setSize(dto.getSize());
         entity.setDeleted(dto.isDeleted());
+        if (dto.getPoster() != null && dto.getPoster().image() != null && dto.getPoster().image().length > 0) {
+            PosterEntity poster = entity.getPoster();
+            if (poster == null) {
+                poster = new PosterEntity();
+                entity.setPoster(poster);
+            }
+            poster.setImage(dto.getPoster().image());
+            poster.setFlix(entity);
+        } else if (dto.getPoster() == null) {
+            entity.setPoster(null);
+        }
     }
 
     public void updateImdbId(long flixId, String imdbId) {

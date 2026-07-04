@@ -11,3 +11,5 @@ databaseChangeLog:
                   file: db/changelog/changelog-005-create-cast-media-view.yaml
         - include:
                   file: db/changelog/changelog-006-create-favourites.yaml
+        - include:
+                  file: db/changelog/changelog-007-add-cast-member-gender.yaml

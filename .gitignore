@@ -40,3 +40,6 @@ src/main/resources/embeddings/
 *.log
 *.bak
 
+.agent/rules/graphify.md
+.agent/workflows/graphify.md
+.gitignore

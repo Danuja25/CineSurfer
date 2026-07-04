@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 
 /**
  * Service that orchestrates TMDB API lookups to fetch next episode information
@@ -57,25 +58,27 @@ public class NextEpisodeService {
         }
 
         // Parallelize TMDB lookups using virtual threads
-        List<CompletableFuture<NextEpisodeInfo>> futures = favouriteTvSeries.stream()
-                .map(fav -> CompletableFuture.supplyAsync(() -> fetchNextEpisodeInfo(fav.getFlix())))
-                .toList();
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<CompletableFuture<NextEpisodeInfo>> futures = favouriteTvSeries.stream()
+                    .map(fav -> CompletableFuture.supplyAsync(() -> fetchNextEpisodeInfo(fav.getFlix()), executor))
+                    .toList();
 
-        List<NextEpisodeInfo> results = futures.stream()
-                .map(future -> {
-                    try {
-                        return future.join();
-                    } catch (Exception e) {
-                        LOGGER.error("Error fetching next episode info: {}", e.getMessage());
-                        return null;
-                    }
-                })
-                .filter(Objects::nonNull)
-                .toList();
+            List<NextEpisodeInfo> results = futures.stream()
+                    .map(future -> {
+                        try {
+                            return future.join();
+                        } catch (Exception e) {
+                            LOGGER.error("Error fetching next episode info: {}", e.getMessage());
+                            return null;
+                        }
+                    })
+                    .filter(Objects::nonNull)
+                    .toList();
 
-        LOGGER.info("Fetched next episode info for {}/{} favourite TV shows",
-                results.size(), favouriteTvSeries.size());
-        return results;
+            LOGGER.info("Fetched next episode info for {}/{} favourite TV shows",
+                    results.size(), favouriteTvSeries.size());
+            return results;
+        }
     }
 
     /**

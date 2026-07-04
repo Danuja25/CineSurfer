@@ -1,6 +1,8 @@
 spring:
   application:
     name: cinesurfer
+  lifecycle:
+    timeout-per-shutdown-phase: 30s  # max time to finish in-flight requests on shutdown
   profiles:
     active: ${ACTIVE_PROFILE:prod, secured}
   datasource:
@@ -132,6 +134,11 @@ cinesurfer:
     top-p: 1.0
     requests-per-minute: 20
     batch-size: 50
+  azure:
+    blob:
+      enabled: ${AZURE_BLOB_ENABLED:false}
+      connection-string: ${AZURE_BLOB_CONNECTION_STRING:DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1}
+      container-name: ${AZURE_BLOB_CONTAINER:cast-photos}
 
 app:
   cors:
@@ -257,6 +264,9 @@ logging:
   pattern:
     console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"
 
+server:
+  shutdown: graceful  # finish in-flight requests before context closes
+
 management:
   endpoints:
     web:
@@ -270,7 +280,7 @@ management:
       validate-group-membership: false
       group:
         readiness:
-          include: readinessState,db
+          include: readinessState
           show-details: always
         liveness:
           include: livenessState,diskSpace,ping

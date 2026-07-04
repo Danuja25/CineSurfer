@@ -88,4 +88,17 @@ public class CastController {
         castService.unmarkFavourite(castId);
         return ResponseEntity.ok().build();
     }
+    @Operation(summary = "Upload all cast photos to blob storage",
+            description = "Uploads all cast member photos from the database to Azure Blob Storage (Azurite). Requires EDITOR role.")
+    @ApiResponse(responseCode = "200", description = "Upload summary returned")
+    @PostMapping("/photos/upload-to-blob")
+    @PreAuthorize("hasRole('EDITOR')")
+    public ResponseEntity<java.util.Map<String, Object>> uploadCastPhotosToBlob() {
+        int[] result = castService.uploadAllCastPhotosToBlob();
+        return ResponseEntity.ok(java.util.Map.of(
+                "uploaded", result[0],
+                "skipped", result[1],
+                "errors", result[2]
+        ));
+    }
 }

@@ -304,6 +304,15 @@ class FileNameParserTest {
             assertNull(result.year());
             assertEquals(Confidence.MEDIUM, result.confidence());
         }
+
+        @Test
+        @DisplayName("Year with short name gives LOW confidence")
+        void yearWithShortName() {
+            ParseResult result = FileNameParser.parse("A.2008.1080P.Web-DL.PSA");
+            assertEquals("A", result.title());
+            assertEquals(2008, result.year());
+            assertEquals(Confidence.LOW, result.confidence());
+        }
     }
 
     // ──────────────────────────────────────────────────────────────

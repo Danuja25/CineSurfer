@@ -40,6 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.danuja25.cinesurfer.util.EndpointNaming.FLIX;
 
@@ -170,6 +171,26 @@ public class FlixController {
             @RequestParam("imdbId") String imdbId) {
         flixService.assignImdbId(id, imdbId);
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "Update flix name", description = "Updates the catalog name of a flix by ID. Requires EDITOR role.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Flix name updated successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid request payload", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Flix not found", content = @Content)
+    })
+    @PutMapping("/{id}/name")
+    @PreAuthorize("hasRole('EDITOR')")
+    public ResponseEntity<Flix> updateName(
+            @Parameter(description = "Flix database ID", example = "1")
+            @PathVariable("id") long id,
+            @RequestBody Map<String, String> payload) {
+        String newName = payload.get("name");
+        if (newName == null || newName.trim().isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+        Flix flix = flixService.updateName(id, newName.trim());
+        return ResponseEntity.ok(flix);
     }
 
     @Operation(summary = "Get next episode schedule", description = "Returns the next episode air dates for all favourite TV shows using TMDB data.")

@@ -35,6 +35,9 @@ public class CastService {
     private final CastMapper castMapper;
     private final FlixMapper flixMapper;
 
+    @Autowired(required = false)
+    private BlobStorageService blobStorageService;
+
     public CastService(CastMemberRepository castMemberRepository) {
         this.castMemberRepository = castMemberRepository;
         this.castMapper = Mappers.getMapper(CastMapper.class);
@@ -96,9 +99,9 @@ public class CastService {
         if (entity.getPhoto() != null) {
             photo = new CastPhoto(entity.getPhoto().getId(), entity.getPhoto().getImage(), null);
         }
-        Set<Flix> flixSet = entity.getFlixSet().stream()
-                .map(flixMapper::daoToDtoWithPosterOnly)
-                .collect(Collectors.toSet());
+        List<Flix> flixSet = entity.getFlixSet().stream()
+                .map(fce -> flixMapper.daoToDtoWithPosterOnly(fce.getFlix()))
+                .collect(Collectors.toList());
         return new CastMember(entity.getName(), entity.getImdbId(), photo, flixSet, entity.isFavourite());
     }
 
@@ -150,6 +153,8 @@ public class CastService {
                 try {
                     castEntity = castMemberRepository.save(castEntity);
                     LOGGER.debug("Updated cast member '{}'", castMember.name());
+                    // Upload photo to blob storage after successful DB save
+                    uploadPhotoToBlob(castMember.imdbId(), castMember.photo());
                 } catch (Exception e) {
                     LOGGER.warn("Failed to update cast member '{}': {}",
                             castMember.name(), e.getMessage());
@@ -173,6 +178,8 @@ public class CastService {
             castEntity = castMemberRepository.saveAndFlush(castEntity);
             LOGGER.debug("Created new cast member '{}' ({})",
                     castMember.name(), castMember.imdbId());
+            // Upload photo to blob storage after successful DB save
+            uploadPhotoToBlob(castMember.imdbId(), castMember.photo());
             return castEntity;
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             LOGGER.debug("Duplicate cast member detected, fetching existing: {}", castMember.imdbId());
@@ -228,11 +235,62 @@ public class CastService {
 
             castMemberRepository.save(entity);
 
+            // Upload photo to blob storage after successful DB save
+            uploadPhotoToBlob(dto.imdbId(), dto.photo());
+
             LOGGER.debug("Saved cast member '{}' ({})", dto.name(), dto.imdbId());
 
         } catch (Exception e) {
             LOGGER.error("Failed to save cast member '{}' ({})", dto.name(), dto.imdbId(), e);
             throw e;
+        }
+    }
+
+    /**
+     * Upload all existing cast photos to blob storage (bulk migration).
+     *
+     * @return array of [uploaded, skipped, errors]
+     */
+    public int[] uploadAllCastPhotosToBlob() {
+        if (blobStorageService == null) {
+            LOGGER.warn("Blob storage service is not available — skipping bulk upload");
+            return new int[]{0, 0, 0};
+        }
+        int uploaded = 0, skipped = 0, errors = 0;
+        List<CastMemberEntity> members = castMemberRepository.findAll();
+        for (CastMemberEntity member : members) {
+            if (member.getPhoto() == null || member.getPhoto().getImage() == null) {
+                skipped++;
+                continue;
+            }
+            boolean success = blobStorageService.uploadCastPhoto(
+                    member.getImdbId(), member.getPhoto().getImage());
+            if (success) {
+                uploaded++;
+            } else {
+                errors++;
+            }
+        }
+        LOGGER.info("Bulk blob upload complete — uploaded={}, skipped={}, errors={}",
+                uploaded, skipped, errors);
+        return new int[]{uploaded, skipped, errors};
+    }
+
+    /**
+     * Upload a cast photo to blob storage if available.
+     * Failures are logged but do not propagate — DB save is the source of truth.
+     */
+    private void uploadPhotoToBlob(String imdbId, CastPhoto photo) {
+        if (blobStorageService == null) {
+            return;
+        }
+        if (photo != null && photo.image() != null && photo.image().length > 0) {
+            try {
+                blobStorageService.uploadCastPhoto(imdbId, photo.image());
+            } catch (Exception e) {
+                LOGGER.warn("Failed to upload cast photo to blob for '{}': {}",
+                        imdbId, e.getMessage());
+            }
         }
     }
 }

@@ -180,8 +180,8 @@ public class RecommendationExplanationService {
     }
 
     private List<String> findSharedCast(Flix source, Flix recommended) {
-        Set<CastMember> sourceCast = source.getCast();
-        Set<CastMember> recommendedCast = recommended.getCast();
+        List<CastMember> sourceCast = source.getCast();
+        List<CastMember> recommendedCast = recommended.getCast();
 
         if (sourceCast == null || recommendedCast == null) {
             return List.of();

@@ -102,7 +102,7 @@ public class MovieTools {
         sb.append("IMDB ID: ").append(member.getImdbId()).append("\n");
         sb.append("Favourite: ").append(member.isFavourite() ? "Yes" : "No").append("\n");
 
-        Set<FlixEntity> flixes = member.getFlixSet();
+        Set<FlixEntity> flixes = member.getFlixSet().stream().map(fce -> fce.getFlix()).collect(Collectors.toSet());
         if (flixes != null && !flixes.isEmpty()) {
             sb.append("Movies in database (").append(flixes.size()).append("):\n");
             for (var f : flixes) {
@@ -125,12 +125,9 @@ public class MovieTools {
         sb.append("Rating: ").append(m.getRating()).append("\n");
         sb.append("IMDB ID: ").append(m.getImdbId() != null ? m.getImdbId() : "N/A").append("\n");
 
-        Set<CastMemberEntity> cast = m.getCast();
-        if (cast != null && !cast.isEmpty()) {
-            sb.append("Cast: ").append(
-                    cast.stream().map(CastMemberEntity::getName)
-                            .collect(Collectors.joining(", ")))
-                    .append("\n");
+        if (m.getCastMappings() != null) {
+            String movieCastStr = m.getCastMappings().stream().map(c -> c.getCastMember().getName()).collect(Collectors.joining(", "));
+            sb.append("Cast: ").append(movieCastStr).append("\n");
         }
 
         Set<TagEntity> tags = m.getTags();
