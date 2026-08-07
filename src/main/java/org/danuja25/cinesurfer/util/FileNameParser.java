@@ -337,8 +337,8 @@ public final class FileNameParser {
                 .replaceAll("\\s+", " ")
                 .trim();
 
-        // Remove trailing hyphens (from group tag separators)
-        title = title.replaceAll("[-\\s]+$", "").trim();
+        // Remove trailing hyphens and commas (from group tag separators and formatting)
+        title = title.replaceAll("[,\\s-]+$", "").trim();
 
         return title.isEmpty() ? null : title;
     }

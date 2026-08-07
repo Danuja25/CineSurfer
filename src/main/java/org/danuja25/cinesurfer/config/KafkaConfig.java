@@ -26,7 +26,7 @@ import java.util.Map;
 import org.springframework.context.annotation.Profile;
 
 @Configuration
-@Profile("!local")
+@Profile({"!local", "!test"})
 public class KafkaConfig {
 
     public static final String TOPIC_FLIX_CREATED = "flix.created";

@@ -7,7 +7,6 @@ import org.danuja25.cinesurfer.datatransfer.Tag;
 import org.danuja25.cinesurfer.mapper.FlixMapper;
 import org.danuja25.cinesurfer.mapper.TagMapper;
 import org.mapstruct.factory.Mappers;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,10 +16,10 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
 
 @Service
 public class TagService {
-    @Autowired
-    private TagRepository tagRepository;
-    private FlixMapper flixMapper;
-    private TagMapper tagMapper;
+
+    private final TagRepository tagRepository;
+    private final FlixMapper flixMapper;
+    private final TagMapper tagMapper;
 
     public TagService(TagRepository tagRepository) {
         this.tagRepository = tagRepository;
@@ -29,13 +28,13 @@ public class TagService {
     }
 
     public List<Tag> search(String name) {
-        List<TagEntity> tagEntitis;
+        List<TagEntity> tagEntities;
         if (name == null || name.isBlank()) {
-            tagEntitis = tagRepository.findAll();
+            tagEntities = tagRepository.findAll();
         } else {
-            tagEntitis = tagRepository.findByNameContainingIgnoreCase(name);
+            tagEntities = tagRepository.findByNameContainingIgnoreCase(name);
         }
-        return tagEntitis.stream()
+        return tagEntities.stream()
                 .map(tagMapper::daoToDto)
                 .collect(Collectors.toList());
     }
@@ -51,8 +50,8 @@ public class TagService {
     }
 
     public List<Tag> getFavouriteTags() {
-        var tagEntitis = tagRepository.findByFavouriteTrue();
-        return tagEntitis.stream()
+        var tagEntities = tagRepository.findByFavouriteTrue();
+        return tagEntities.stream()
                 .map(tagMapper::daoToDto)
                 .collect(Collectors.toList());
     }

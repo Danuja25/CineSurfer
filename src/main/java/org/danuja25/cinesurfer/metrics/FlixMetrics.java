@@ -6,14 +6,15 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import org.springframework.stereotype.Component;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 @Component
 public class FlixMetrics {
 
     private final MeterRegistry meterRegistry;
     private final Counter flixProcessedCounter;
     private final Timer imdbLookupTimer;
-    private final Gauge activeMappingJobs;
-    private volatile double activeJobs;
+    private final AtomicLong activeJobs = new AtomicLong(0);
 
     public FlixMetrics(MeterRegistry meterRegistry) {
         this.meterRegistry = meterRegistry;
@@ -23,7 +24,7 @@ public class FlixMetrics {
         this.imdbLookupTimer = Timer.builder("imdb.lookup.duration")
                 .description("Time taken for IMDb lookups")
                 .register(meterRegistry);
-        this.activeMappingJobs = Gauge.builder("mapping.jobs.active", this, FlixMetrics::getActiveMappingJobs)
+        Gauge.builder("mapping.jobs.active", activeJobs, aj -> (double) aj.get())
                 .description("Number of active mapping jobs")
                 .register(meterRegistry);
     }
@@ -41,14 +42,10 @@ public class FlixMetrics {
     }
 
     public void incrementActiveJobs() {
-        activeJobs++;
+        activeJobs.incrementAndGet();
     }
 
     public void decrementActiveJobs() {
-        activeJobs = Math.max(0, activeJobs - 1);
-    }
-
-    private double getActiveMappingJobs() {
-        return activeJobs;
+        activeJobs.updateAndGet(current -> Math.max(0, current - 1));
     }
 }

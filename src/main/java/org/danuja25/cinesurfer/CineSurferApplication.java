@@ -23,9 +23,6 @@ public class CineSurferApplication implements CommandLineRunner {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CineSurferApplication.class);
 
 	public static void main(String[] args) {
-		LOGGER.info("=================================================");
-		LOGGER.info("Starting CineSurfer Library Application...");
-		LOGGER.info("=================================================");
 		SpringApplication.run(CineSurferApplication.class, args);
 	}
 

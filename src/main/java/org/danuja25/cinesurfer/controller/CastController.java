@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
@@ -20,10 +21,10 @@ import static org.danuja25.cinesurfer.util.EndpointNaming.CAST;
 @RestController
 @RequestMapping(CAST)
 @Tag(name = "Cast", description = "Search cast members and manage cast favourites")
+@RequiredArgsConstructor
 public class CastController {
 
-    @Autowired
-    CastService castService;
+    private final CastService castService;
 
     @Operation(summary = "Search cast members", description = "Returns cast members, optionally filtered by name. Supports pagination and sorting.")
     @ApiResponse(responseCode = "200", description = "List of matching cast members")

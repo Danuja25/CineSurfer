@@ -1,0 +1,65 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-01
+      author: cinesurfer
+      comment: Add additional performance indexes for low-latency queries
+      preConditions:
+        - onFail: MARK_RAN
+      changes:
+        # Modified date index for recent flixes sorting
+        - createIndex:
+            indexName: idx_flix_modified_date
+            tableName: flix
+            columns:
+              - column:
+                  name: modified_date
+                  descending: true
+
+        # Type index for type-based filtering
+        - createIndex:
+            indexName: idx_flix_type
+            tableName: flix
+            columns:
+              - column:
+                  name: type
+
+        # Deleted flag index for soft-delete filtering
+        - createIndex:
+            indexName: idx_flix_deleted
+            tableName: flix
+            columns:
+              - column:
+                  name: is_deleted
+
+        # Composite index for IMDb ID + deleted flag queries
+        - createIndex:
+            indexName: idx_flix_imdb_deleted
+            tableName: flix
+            columns:
+              - column:
+                  name: imdb_id
+              - column:
+                  name: is_deleted
+
+        # Cast member IMDb ID index for lookups
+        - createIndex:
+            indexName: idx_cast_member_imdb_id
+            tableName: cast_member
+            columns:
+              - column:
+                  name: imdb_id
+
+        # Flix-cast join table index for faster cast lookups
+        - createIndex:
+            indexName: idx_flix_cast_flix_id
+            tableName: flix_cast
+            columns:
+              - column:
+                  name: flix_id
+
+        - createIndex:
+            indexName: idx_flix_cast_cast_member_id
+            tableName: flix_cast
+            columns:
+              - column:
+                  name: cast_member_id

@@ -1,14 +1,12 @@
 package org.danuja25.cinesurfer.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.danuja25.cinesurfer.config.KafkaConfig;
 import org.danuja25.cinesurfer.dataaccess.model.castMember.CastMemberEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixCastEntity;
 import org.danuja25.cinesurfer.dataaccess.model.flix.FlixRepository;
-import org.danuja25.cinesurfer.dataaccess.model.outbox.OutboxEvent;
-import org.danuja25.cinesurfer.dataaccess.model.outbox.OutboxRepository;
-import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
 import org.danuja25.cinesurfer.dataaccess.model.outbox.OutboxEvent;
 import org.danuja25.cinesurfer.dataaccess.model.outbox.OutboxRepository;
 import org.danuja25.cinesurfer.dataaccess.model.poster.PosterEntity;
@@ -25,33 +23,39 @@ import org.danuja25.cinesurfer.exception.CineSurferExceptions.ProcessingExceptio
 import org.danuja25.cinesurfer.mapper.FlixMapper;
 import org.danuja25.cinesurfer.util.FileNameParser;
 import org.mapstruct.factory.Mappers;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 
+@Slf4j
 @Service
 public class FlixService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(FlixService.class);
-
+    private final FlixRepository flixRepository;
     private final CastService castService;
     private final TagService tagService;
     private final OutboxRepository outboxRepository;
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transactionTemplate;
-    private FlixRepository flixRepository;
-    private FlixMapper flixMapper;
+    private final FlixMapper flixMapper;
 
     public FlixService(final FlixRepository flixRepository,
             CastService castService, TagService tagService, OutboxRepository outboxRepository,
@@ -66,9 +70,29 @@ public class FlixService {
     }
 
     public List<Flix> search(final FlixSearchParams params) {
-        return getFlixes(params);
+        var page = Math.max(0, params.getPageNo() - 1);
+        var paging = PageRequest.of(page, params.getPageSize(), getSortOrder(params));
+        var idPage = flixRepository.pageIdsByName(params.getName(), paging);
+        if (idPage.isEmpty())
+            return List.of();
+
+        if (nonNull(params.getName()) && !params.getName().isBlank()) {
+            return flixRepository
+                    .findByIdIn(idPage.getContent())
+                    .stream()
+                    .filter(Objects::nonNull)
+                    .map(flixMapper::daoToDto)
+                    .toList();
+        }
+        return flixRepository
+                .findAllWithPaging(paging)
+                .stream()
+                .filter(Objects::nonNull)
+                .map(flixMapper::daoToDto)
+                .toList();
     }
 
+    @Cacheable(value = "flix-by-id", key = "#id", unless = "#result == null || !#result.isPresent()")
     public Optional<Flix> getFlix(long id) {
         return flixRepository.findDetailedById(id)
                 .map(flixMapper::daoToDto);
@@ -78,6 +102,7 @@ public class FlixService {
         return flixRepository.findAll(pageable).map(flixMapper::daoToDto);
     }
 
+    @Cacheable(value = "recent-flixes", key = "#n")
     public List<Flix> getRecentFlixes(int n) {
         PageRequest pageRequest = PageRequest.of(0, n, Sort.by(Sort.Direction.DESC, "modifiedDate"));
         return flixRepository.findAllWithPaging(pageRequest).stream()
@@ -86,19 +111,21 @@ public class FlixService {
     }
 
     public List<FlixEntity> getAllFlixEntities() {
-        return flixRepository.findAll().stream().toList();
+        return flixRepository.findAll();
     }
 
     public Stream<Flix> streamAllFlixes() {
         return flixRepository.findAll().stream().map(flixMapper::daoToDto);
     }
 
+    @Transactional(readOnly = true)
     public List<Flix> getAllFlixesWithoutPosterAndCast() {
-        return flixRepository.findAllWithoutPosterAndCast()
-                .stream()
-                .filter(Objects::nonNull)
-                .map(flixMapper::daoToDtoWithoutPosterAndCast)
-                .toList();
+        try (Stream<FlixEntity> stream = flixRepository.findAllWithoutPosterAndCast().stream()) {
+            return stream
+                    .filter(Objects::nonNull)
+                    .map(flixMapper::daoToDtoWithoutPosterAndCast)
+                    .toList();
+        }
     }
 
     public List<Flix> getFlixesWithoutImdbid() {
@@ -108,19 +135,17 @@ public class FlixService {
                 .toList();
     }
 
-    public List<Flix> getFlixesWithImdbIdAndMissingData() {
-        return flixRepository.findByPosterIsNullOrCastMappingsIsEmpty().stream()
-                .filter(f -> f.getImdbId() != null && !f.getImdbId().isBlank())
-                .map(flixMapper::daoToDtoWithoutPosterAndCast)
-                .toList();
-    }
-
+    /**
+     * Find all flixes featuring a given cast member.
+     * Delegates to {@link CastService} which holds the authoritative cast → flix relationship.
+     */
     public List<Flix> getFlixesForCast(final String castImdbId) {
-        // This can be obtained via CastService in the future, for now return empty list
-        return List.of();
+        CastMember castMember = castService.getCastMember(castImdbId);
+        if (castMember == null || castMember.flixSet() == null) {
+            return List.of();
+        }
+        return castMember.flixSet();
     }
-
-
 
     public void assignImdbId(long flixId, String imdbId) {
         updateImdbId(flixId, imdbId);
@@ -191,8 +216,6 @@ public class FlixService {
         return updated;
     }
 
-
-
     public void getSeries(List<Flix> movies) {
         movies.stream()
                 .filter(item -> isNull(item.getImdbId()) && !(item.getName().contains("YTS")))
@@ -212,32 +235,10 @@ public class FlixService {
                 });
     }
 
-
-    // ===== Methods from FlixHandler =====
-
-    public List<Flix> getFlixes(FlixSearchParams params) {
-        var page = Math.max(0, params.getPageNo() - 1);
-        var paging = PageRequest.of(page, params.getPageSize(), getSortOrder(params));
-        var idPage = flixRepository.pageIdsByName(params.getName(), paging);
-        if (idPage.isEmpty())
-            return List.of();
-
-        if (nonNull(params.getName()) && !params.getName().isBlank()) {
-            return flixRepository
-                    .findByIdIn(idPage.getContent())
-                    .stream()
-                    .filter(Objects::nonNull)
-                    .map(flixMapper::daoToDto)
-                    .toList();
-        }
-        return flixRepository
-                .findAllWithPaging(paging)
-                .stream()
-                .filter(Objects::nonNull)
-                .map(flixMapper::daoToDto)
-                .toList();
-    }
-
+    @Caching(evict = {
+        @CacheEvict(value = "flix-by-id", allEntries = true),
+        @CacheEvict(value = "recent-flixes", allEntries = true)
+    })
     public Flix addFlix(Flix flix) {
         FlixEntity flixEntity = flixMapper.dtoToDao(flix);
         PosterEntity poster = flixEntity.getPoster();
@@ -245,7 +246,7 @@ public class FlixService {
             if (poster.getImage() != null && poster.getImage().length > 0) {
                 poster.setFlix(flixEntity);
             } else {
-                LOGGER.warn("Poster for {} not saved due to missing image data", flixEntity.getName());
+                log.warn("Poster for {} not saved due to missing image data", flixEntity.getName());
                 flixEntity.setPoster(null);
             }
         }
@@ -253,6 +254,10 @@ public class FlixService {
         return flixMapper.daoToDto(saved);
     }
 
+    @Caching(evict = {
+        @CacheEvict(value = "flix-by-id", key = "#id"),
+        @CacheEvict(value = "recent-flixes", allEntries = true)
+    })
     public Optional<Flix> updateFlixInternal(long id, Flix flix) {
         return flixRepository.findById(id).map(existing -> {
             updateFlixEntity(existing, flix);
@@ -266,11 +271,11 @@ public class FlixService {
      */
     public void saveAll(List<Flix> flixes) {
         if (flixes == null || flixes.isEmpty()) {
-            LOGGER.debug("No flixes to save");
+            log.debug("No flixes to save");
             return;
         }
 
-        LOGGER.info("Saving {} flixes", flixes.size());
+        log.info("Saving {} flixes", flixes.size());
         int successCount = 0;
         int errorCount = 0;
 
@@ -279,17 +284,21 @@ public class FlixService {
                 transactionTemplate.executeWithoutResult(status -> saveSingleFlix(flix));
                 successCount++;
             } catch (Exception e) {
-                LOGGER.error("Failed to save flix '{}': {}", flix.getName(), e.getMessage());
+                log.error("Failed to save flix '{}': {}", flix.getName(), e.getMessage());
                 errorCount++;
             }
         }
 
-        LOGGER.info("Batch save complete. Success: {}, Errors: {}", successCount, errorCount);
+        log.info("Batch save complete. Success: {}, Errors: {}", successCount, errorCount);
     }
 
     /**
      * Saves a single enriched flix in its own transaction.
      */
+    @Caching(evict = {
+        @CacheEvict(value = "flix-by-id", allEntries = true),
+        @CacheEvict(value = "recent-flixes", allEntries = true)
+    })
     public void saveEnrichedFlix(Flix flix) {
         transactionTemplate.executeWithoutResult(status -> saveSingleFlix(flix));
     }
@@ -328,7 +337,7 @@ public class FlixService {
                         persistedCast.add(fce);
                     }
                 } catch (Exception e) {
-                    LOGGER.warn("Failed to persist cast member '{}' for flix '{}': {}",
+                    log.warn("Failed to persist cast member '{}' for flix '{}': {}",
                             castMember.name(), flix.getName(), e.getMessage());
                     throw e;
                 }
@@ -352,7 +361,7 @@ public class FlixService {
                         persistedTags.add(persistedTag);
                     }
                 } catch (Exception e) {
-                    LOGGER.warn("Failed to persist tag '{}' for flix '{}': {}",
+                    log.warn("Failed to persist tag '{}' for flix '{}': {}",
                             tag.name(), flix.getName(), e.getMessage());
                     throw e;
                 }
@@ -371,7 +380,7 @@ public class FlixService {
             flixEntity.getPoster().setFlix(flixEntity);
         }
         flixRepository.save(flixEntity);
-        LOGGER.debug("Saved flix '{}'", flix.getName());
+        log.debug("Saved flix '{}'", flix.getName());
     }
 
     private void updateFlixEntity(FlixEntity entity, Flix dto) {
@@ -407,7 +416,7 @@ public class FlixService {
     }
 
     private static Sort getSortOrder(FlixSearchParams params) {
-        if (params.getSortBy().isBlank()) {
+        if (params.getSortBy() == null || params.getSortBy().isBlank()) {
             return Sort.by("name").ascending();
         } else if (params.getSortOrder().equalsIgnoreCase("asc")) {
             return Sort.by(params.getSortBy()).ascending();
@@ -429,7 +438,7 @@ public class FlixService {
                     .build();
             outboxRepository.save(outboxEvent);
         } catch (Exception e) {
-            LOGGER.error("Failed to save outbox event: {}", event, e);
+            log.error("Failed to save outbox event: {}", event, e);
             throw new ProcessingException("Failed to save outbox event", e);
         }
     }

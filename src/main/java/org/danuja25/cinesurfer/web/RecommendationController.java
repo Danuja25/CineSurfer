@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.danuja25.cinesurfer.datatransfer.RecommendationDto;
 import org.danuja25.cinesurfer.service.RelevancyService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,7 +16,6 @@ import java.util.List;
 public class RecommendationController {
     private final RelevancyService relevancyService;
 
-    @Autowired
     public RecommendationController(RelevancyService relevancyService) {
         this.relevancyService = relevancyService;
     }

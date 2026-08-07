@@ -369,9 +369,9 @@
                 <artifactId>liquibase-maven-plugin</artifactId>
                 <version>${liquibase.version}</version>
                 <configuration>
-                    <url>jdbc:mysql://localhost:3306/cinesurfer</url>
-                    <username>root</username>
-                    <password>root</password>
+                    <url>${env.DATABASE_URL}</url>
+                    <username>${env.DATABASE_USERNAME}</username>
+                    <password>${env.DATABASE_PASSWORD}</password>
                     <driver>com.mysql.cj.jdbc.Driver</driver>
                     <outputChangeLogFile>src/main/resources/db/changelog/generated-baseline.yaml</outputChangeLogFile>
                     <changeLogFile>src/main/resources/db/changelog/db.changelog-master.yaml</changeLogFile>

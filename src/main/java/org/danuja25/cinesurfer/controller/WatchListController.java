@@ -11,6 +11,7 @@ import org.danuja25.cinesurfer.service.WatchListService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
@@ -19,10 +20,10 @@ import static org.danuja25.cinesurfer.util.EndpointNaming.WATCH_LIST;
 @RestController
 @RequestMapping(WATCH_LIST)
 @Tag(name = "Watch List", description = "Manage the user's personal watch list")
+@RequiredArgsConstructor
 public class WatchListController {
 
-    @Autowired
-    private WatchListService watchListService;
+    private final WatchListService watchListService;
 
     @Operation(summary = "Get watch list", description = "Returns all items in the user's watch list.")
     @ApiResponse(responseCode = "200", description = "Watch list returned successfully")

@@ -1,39 +1,32 @@
 package org.danuja25.cinesurfer.service;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Root;
 import org.danuja25.cinesurfer.dataaccess.model.watchlist.WatchListEntity;
 import org.danuja25.cinesurfer.dataaccess.model.watchlist.WatchListRepository;
 import org.danuja25.cinesurfer.datatransfer.WatchListItem;
 import org.danuja25.cinesurfer.mapper.WatchListMapper;
+import org.danuja25.cinesurfer.aop.VerifyOwnership;
 import org.mapstruct.factory.Mappers;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-import static java.util.Objects.isNull;
-
 @Service
 public class WatchListService {
 
-    @Autowired
-    private EntityManager entityManager;
-
-    @Autowired
-    private WatchListRepository watchListRepository;
-
+    private final EntityManager entityManager;
+    private final WatchListRepository watchListRepository;
     private final WatchListMapper watchListMapper;
 
-    public WatchListService() {
+    public WatchListService(EntityManager entityManager, WatchListRepository watchListRepository) {
+        this.entityManager = entityManager;
+        this.watchListRepository = watchListRepository;
         this.watchListMapper = Mappers.getMapper(WatchListMapper.class);
     }
 
     public WatchListItem addToWatchList(WatchListItem watchListItem) {
         WatchListEntity watchListEntity = watchListMapper.dtoToDao(watchListItem);
-        watchListEntity.setWatchOrder(getNextWatchorder());
+        watchListEntity.setWatchOrder(getNextWatchOrder());
         WatchListEntity saved = watchListRepository.save(watchListEntity);
         return watchListMapper.daoToDto(saved);
     }
@@ -45,18 +38,15 @@ public class WatchListService {
                 .toList();
     }
 
+    @VerifyOwnership(resourceType = "WatchList", idParamName = "id")
     public void removeFromWatchList(long id) {
         watchListRepository.deleteById(id);
     }
 
-    private long getNextWatchorder() {
-        CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
-        CriteriaQuery<Long> query = criteriaBuilder.createQuery(Long.class);
-        Root<WatchListEntity> root = query.from(WatchListEntity.class);
-
-        query.select(criteriaBuilder.max(root.get("watchOrder")));
-        Long currentmaxWatchOrder = entityManager.createQuery(query)
+    private long getNextWatchOrder() {
+        Long currentMaxWatchOrder = entityManager
+                .createQuery("SELECT COALESCE(MAX(w.watchOrder), 0) FROM WatchListEntity w", Long.class)
                 .getSingleResult();
-        return isNull(currentmaxWatchOrder) ? 1 : currentmaxWatchOrder + 1;
+        return currentMaxWatchOrder + 1;
     }
 }

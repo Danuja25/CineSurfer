@@ -102,10 +102,9 @@ public class MovieTools {
         sb.append("IMDB ID: ").append(member.getImdbId()).append("\n");
         sb.append("Favourite: ").append(member.isFavourite() ? "Yes" : "No").append("\n");
 
-        Set<FlixEntity> flixes = member.getFlixSet().stream().map(fce -> fce.getFlix()).collect(Collectors.toSet());
-        if (flixes != null && !flixes.isEmpty()) {
-            sb.append("Movies in database (").append(flixes.size()).append("):\n");
-            for (var f : flixes) {
+        if (member.getFlixSet() != null && !member.getFlixSet().isEmpty()) {
+            sb.append("Movies in database (").append(member.getFlixSet().size()).append("):\n");
+            for (var f : member.getFlixSet()) {
                 sb.append("  - ").append(f.getTitle() != null ? f.getTitle() : f.getName())
                         .append(" (").append(f.getYear()).append(")")
                         .append(" Rating: ").append(f.getRating())

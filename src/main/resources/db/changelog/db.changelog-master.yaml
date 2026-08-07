@@ -13,3 +13,5 @@ databaseChangeLog:
                   file: db/changelog/changelog-006-create-favourites.yaml
         - include:
                   file: db/changelog/changelog-007-add-cast-member-gender.yaml
+        - include:
+                  file: db/changelog/changelog-008-add-low-latency-indexes.yaml

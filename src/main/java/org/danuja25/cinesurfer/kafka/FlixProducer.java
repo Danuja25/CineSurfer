@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Profile;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Profile("!local")
+@Profile({"!local", "!test"})
 public class FlixProducer {
 
     private final KafkaTemplate<String, String> kafkaTemplate;

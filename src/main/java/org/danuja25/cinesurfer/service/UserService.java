@@ -4,9 +4,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.danuja25.cinesurfer.dataaccess.model.user.UserEntity;
 import org.danuja25.cinesurfer.dataaccess.model.user.UserRepository;
 import org.danuja25.cinesurfer.datatransfer.User;
+import org.danuja25.cinesurfer.exception.CineSurferExceptions.ProcessingException;
 import org.danuja25.cinesurfer.mapper.UserMapper;
 import org.mapstruct.factory.Mappers;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreFilter;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -25,7 +25,6 @@ public class UserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
 
-    @Autowired
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
         this.userMapper = Mappers.getMapper(UserMapper.class);
@@ -65,7 +64,7 @@ public class UserService {
 
         } catch (Exception e) {
             log.error("Error creating/updating user from JWT", e);
-            throw new RuntimeException("Failed to process user authentication", e);
+            throw new ProcessingException("Failed to process user authentication", e);
         }
     }
 
@@ -110,7 +109,7 @@ public class UserService {
 
     public User getCurrentUser(String keycloakId, List<String> roles) {
         return getUserByKeycloakId(keycloakId, roles)
-                .orElseThrow(() -> new RuntimeException("User not found: " + keycloakId));
+                .orElseThrow(() -> new ProcessingException("User not found: " + keycloakId));
     }
 
     public Optional<User> getUserByKeycloakId(String keycloakId, List<String> roles) {

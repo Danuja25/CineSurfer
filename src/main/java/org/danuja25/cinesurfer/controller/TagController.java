@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
@@ -20,10 +21,10 @@ import static org.danuja25.cinesurfer.util.EndpointNaming.TAG;
 @RestController
 @RequestMapping(TAG)
 @Tag(name = "Tags", description = "Browse, search, and manage genre/keyword tags and tag favourites")
+@RequiredArgsConstructor
 public class TagController {
 
-    @Autowired
-    private TagService tagService;
+    private final TagService tagService;
 
     @Operation(summary = "Search tags", description = "Returns all tags, optionally filtered by name substring.")
     @ApiResponse(responseCode = "200", description = "List of matching tags")

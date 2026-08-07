@@ -11,10 +11,13 @@ spring:
     password: ${DATABASE_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
-      maximum-pool-size: 20
-      minimum-idle: 5
+      maximum-pool-size: 15
+      minimum-idle: 10
+      connection-timeout: 3000
+      validation-timeout: 2000
       idle-timeout: 300000
       max-lifetime: 600000
+      leak-detection-threshold: 30000
   jpa:
     hibernate:
       ddl-auto: ${DDL_AUTO:validate}
@@ -23,7 +26,9 @@ spring:
         dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
         jdbc:
-          batch_size: 25
+          batch_size: 50
+          fetch_size: 100
+        default_batch_fetch_size: 16
         cache:
           use_query_cache: true
           use_second_level_cache: true

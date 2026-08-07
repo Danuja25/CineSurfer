@@ -17,16 +17,17 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/user")
 @Tag(name = "User", description = "Current user profile management")
+@RequiredArgsConstructor
 public class UserController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserController.class);
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
     @Operation(summary = "Get current user", description = "Returns the profile of the currently authenticated user. Creates or updates the local user record from the JWT claims.")
     @ApiResponses({

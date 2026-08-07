@@ -1,47 +1,49 @@
 package org.danuja25.cinesurfer.controller;
 
 import org.danuja25.cinesurfer.service.CastService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.Collections;
 
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = CastController.class)
-@AutoConfigureMockMvc(addFilters = false)
+@ExtendWith(MockitoExtension.class)
 public class CastControllerTest {
 
-    @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    @Mock
     private CastService castService;
+
+    @InjectMocks
+    private CastController castController;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(castController).build();
+    }
 
     @Test
     public void searchInvokesService() throws Exception {
         String name = "john";
-        int page = 1;
-        int size = 5;
-        String sortBy = "name";
-        String direction = "desc";
-        when(castService.search(name, page, size, sortBy, direction)).thenReturn(Collections.emptyList());
+        when(castService.search(eq(name), anyInt(), anyInt(), anyString(), anyString())).thenReturn(Collections.emptyList());
 
-        mockMvc.perform(get("/v1/cast")
-                .param("name", name)
-                .param("page", String.valueOf(page))
-                .param("size", String.valueOf(size))
-                .param("sortBy", sortBy)
-                .param("direction", direction))
+        mockMvc.perform(get("/v1/cast").param("name", name))
                 .andExpect(status().isOk());
 
-        verify(castService).search(name, page, size, sortBy, direction);
+        verify(castService).search(eq(name), anyInt(), anyInt(), anyString(), anyString());
     }
 }

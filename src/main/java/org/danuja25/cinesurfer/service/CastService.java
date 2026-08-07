@@ -8,10 +8,8 @@ import org.danuja25.cinesurfer.datatransfer.CastPhoto;
 import org.danuja25.cinesurfer.datatransfer.Flix;
 import org.danuja25.cinesurfer.mapper.CastMapper;
 import org.danuja25.cinesurfer.mapper.FlixMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.mapstruct.factory.Mappers;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -20,26 +18,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
+@Slf4j
 @Service
 public class CastService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(CastService.class);
-
-    @Autowired
-    private CastMemberRepository castMemberRepository;
+    private final CastMemberRepository castMemberRepository;
     private final CastMapper castMapper;
     private final FlixMapper flixMapper;
+    private final BlobStorageService blobStorageService;
 
-    @Autowired(required = false)
-    private BlobStorageService blobStorageService;
-
-    public CastService(CastMemberRepository castMemberRepository) {
+    public CastService(CastMemberRepository castMemberRepository,
+                       BlobStorageService blobStorageService) {
         this.castMemberRepository = castMemberRepository;
+        this.blobStorageService = blobStorageService;
         this.castMapper = Mappers.getMapper(CastMapper.class);
         this.flixMapper = Mappers.getMapper(FlixMapper.class);
     }
@@ -87,7 +82,7 @@ public class CastService {
 
     public CastMember getCastMemberDetails(String imdbId) {
         if (isBlank(imdbId)) {
-            LOGGER.warn("Cannot get cast member details with blank IMDb ID");
+            log.warn("Cannot get cast member details with blank IMDb ID");
             return null;
         }
 
@@ -100,14 +95,14 @@ public class CastService {
             photo = new CastPhoto(entity.getPhoto().getId(), entity.getPhoto().getImage(), null);
         }
         List<Flix> flixSet = entity.getFlixSet().stream()
-                .map(fce -> flixMapper.daoToDtoWithPosterOnly(fce.getFlix()))
-                .collect(Collectors.toList());
+                .map(flixMapper::daoToDtoWithPosterOnly)
+                .toList();
         return new CastMember(entity.getName(), entity.getImdbId(), photo, flixSet, entity.isFavourite());
     }
 
     public void updateFavourite(String imdbId, boolean favourite) {
         if (isBlank(imdbId)) {
-            LOGGER.warn("Cannot update favourite status with blank IMDb ID");
+            log.warn("Cannot update favourite status with blank IMDb ID");
             return;
         }
 
@@ -125,7 +120,7 @@ public class CastService {
     @Transactional
     public CastMemberEntity getOrCreateCastMember(CastMember castMember) {
         if (castMember == null || isBlank(castMember.imdbId())) {
-            LOGGER.warn("Skipping invalid cast member");
+            log.warn("Skipping invalid cast member");
             return null;
         }
 
@@ -152,11 +147,11 @@ public class CastService {
             if (needsUpdate) {
                 try {
                     castEntity = castMemberRepository.save(castEntity);
-                    LOGGER.debug("Updated cast member '{}'", castMember.name());
+                    log.debug("Updated cast member '{}'", castMember.name());
                     // Upload photo to blob storage after successful DB save
                     uploadPhotoToBlob(castMember.imdbId(), castMember.photo());
                 } catch (Exception e) {
-                    LOGGER.warn("Failed to update cast member '{}': {}",
+                    log.warn("Failed to update cast member '{}': {}",
                             castMember.name(), e.getMessage());
                 }
             }
@@ -176,16 +171,16 @@ public class CastService {
             }
 
             castEntity = castMemberRepository.saveAndFlush(castEntity);
-            LOGGER.debug("Created new cast member '{}' ({})",
+            log.debug("Created new cast member '{}' ({})",
                     castMember.name(), castMember.imdbId());
             // Upload photo to blob storage after successful DB save
             uploadPhotoToBlob(castMember.imdbId(), castMember.photo());
             return castEntity;
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            LOGGER.debug("Duplicate cast member detected, fetching existing: {}", castMember.imdbId());
+            log.debug("Duplicate cast member detected, fetching existing: {}", castMember.imdbId());
             castEntity = castMemberRepository.findByImdbId(castMember.imdbId());
             if (castEntity == null) {
-                LOGGER.error("Cast member '{}' vanished after duplicate detection", castMember.imdbId());
+                log.error("Cast member '{}' vanished after duplicate detection", castMember.imdbId());
                 return null;
             }
             return castEntity;
@@ -198,12 +193,12 @@ public class CastService {
     @Transactional
     public void save(CastMember dto) {
         if (dto == null) {
-            LOGGER.warn("Cannot save null cast member");
+            log.warn("Cannot save null cast member");
             return;
         }
 
         if (isBlank(dto.imdbId())) {
-            LOGGER.error("Cannot save cast member '{}' - no IMDb ID", dto.name());
+            log.error("Cannot save cast member '{}' - no IMDb ID", dto.name());
             return;
         }
 
@@ -238,10 +233,10 @@ public class CastService {
             // Upload photo to blob storage after successful DB save
             uploadPhotoToBlob(dto.imdbId(), dto.photo());
 
-            LOGGER.debug("Saved cast member '{}' ({})", dto.name(), dto.imdbId());
+            log.debug("Saved cast member '{}' ({})", dto.name(), dto.imdbId());
 
         } catch (Exception e) {
-            LOGGER.error("Failed to save cast member '{}' ({})", dto.name(), dto.imdbId(), e);
+            log.error("Failed to save cast member '{}' ({})", dto.name(), dto.imdbId(), e);
             throw e;
         }
     }
@@ -253,7 +248,7 @@ public class CastService {
      */
     public int[] uploadAllCastPhotosToBlob() {
         if (blobStorageService == null) {
-            LOGGER.warn("Blob storage service is not available — skipping bulk upload");
+            log.warn("Blob storage service is not available — skipping bulk upload");
             return new int[]{0, 0, 0};
         }
         int uploaded = 0, skipped = 0, errors = 0;
@@ -271,7 +266,7 @@ public class CastService {
                 errors++;
             }
         }
-        LOGGER.info("Bulk blob upload complete — uploaded={}, skipped={}, errors={}",
+        log.info("Bulk blob upload complete — uploaded={}, skipped={}, errors={}",
                 uploaded, skipped, errors);
         return new int[]{uploaded, skipped, errors};
     }
@@ -288,7 +283,7 @@ public class CastService {
             try {
                 blobStorageService.uploadCastPhoto(imdbId, photo.image());
             } catch (Exception e) {
-                LOGGER.warn("Failed to upload cast photo to blob for '{}': {}",
+                log.warn("Failed to upload cast photo to blob for '{}': {}",
                         imdbId, e.getMessage());
             }
         }

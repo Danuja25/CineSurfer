@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -18,8 +19,6 @@ import org.danuja25.cinesurfer.datatransfer.FlixSearchParams;
 import org.danuja25.cinesurfer.dto.NextEpisodeInfo;
 import org.danuja25.cinesurfer.service.FlixService;
 import org.danuja25.cinesurfer.service.NextEpisodeService;
-import org.danuja25.cinesurfer.validation.OnCreate;
-import org.danuja25.cinesurfer.validation.OnUpdate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -118,7 +117,7 @@ public class FlixController {
     })
     @PostMapping
     @PreAuthorize("hasRole('EDITOR')")
-    public ResponseEntity<Flix> createFlix(@Validated(OnCreate.class) @RequestBody FlixDto flixDto) {
+    public ResponseEntity<Flix> createFlix(@Valid @RequestBody FlixDto flixDto) {
         Flix flix = flixService.createFlix(flixDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(flix);
     }
@@ -135,7 +134,7 @@ public class FlixController {
     public ResponseEntity<Flix> updateFlix(
             @Parameter(description = "Flix database ID", example = "1")
             @PathVariable("id") @Positive long id,
-            @Validated(OnUpdate.class) @RequestBody FlixDto flixDto) {
+            @Valid @RequestBody FlixDto flixDto) {
         Flix flix = flixService.updateFlix(id, flixDto);
         return ResponseEntity.ok(flix);
     }
